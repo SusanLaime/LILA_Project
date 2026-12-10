@@ -262,6 +262,75 @@ main.perfil-page {
 
 }
 
+.perfil-page .lp-postulaciones > .lp-tarjeta {
+    display: grid;
+    gap: 16px;
+}
+
+.perfil-page .lp-postulaciones .lp-datos-encabezado {
+    margin-bottom: 0;
+}
+
+.perfil-page .lp-postulaciones-lista {
+    display: grid;
+    gap: 14px;
+}
+
+.perfil-page .lp-postulacion-item {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid #e4dced;
+    border-radius: 14px;
+    background: #fcfaff;
+}
+
+.perfil-page .lp-postulacion-encabezado {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.perfil-page .lp-postulacion-encabezado h3 {
+    color: #30234a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.perfil-page .lp-postulacion-estado {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #eee8f8;
+    color: #563279;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.perfil-page .lp-postulacion-estado.estado-aceptada {
+    background: #e5f5e9;
+    color: #287445;
+}
+
+.perfil-page .lp-postulacion-estado.estado-rechazada,
+.perfil-page .lp-postulacion-estado.estado-retirada {
+    background: #fff0f2;
+    color: #a52b55;
+}
+
+.perfil-page .lp-postulacion-empresa {
+    color: #5b4b8a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.perfil-page .lp-postulacion-datos,
+.perfil-page .lp-postulacion-item small {
+    color: #6d6b7c;
+    font-size: 12px;
+}
+
 .perfil-page .lp-salir {
 
     margin-top: auto;

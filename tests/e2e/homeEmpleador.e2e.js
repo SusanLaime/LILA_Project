@@ -379,6 +379,55 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('#enlace-inicio').isVisible(), true);
   });
 
+  test('el menú Postulaciones del trabajador muestra sus ofertas y estado', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+    await page.route('**/api/perfil*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        nombre: 'Ana',
+        rol: 'trabajador',
+        roles: ['trabajador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'Cochabamba',
+        telefono: '70000000',
+        genero: 'femenino',
+        edad: 25,
+        habilidades: 'Ventas',
+        experiencia: 'Dos años'
+      })
+    }));
+    await page.route('**/api/postulaciones/mias', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        id: 8,
+        ofertaId: 3,
+        trabajadorId: 2,
+        estado: 'en_revision',
+        creadaEn: '2026-12-10 12:00:00',
+        oferta: {
+          titulo: 'Asistente de ventas',
+          ubicacion: 'Cochabamba',
+          modalidad: 'Tiempo completo',
+          pago: 'Bs. 2500 al mes',
+          empleador: 'Empresa LILA'
+        }
+      }])
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    await page.waitForSelector('#enlace-postulaciones:not([hidden])');
+    await page.click('#enlace-postulaciones');
+    await page.waitForSelector('.lp-postulacion-item');
+
+    assert.equal(await page.locator('.lp-postulacion-item h3').textContent(), 'Asistente de ventas');
+    assert.equal(await page.locator('.lp-postulacion-estado').textContent(), 'En revisión');
+    assert.equal(await page.locator('.lp-postulacion-empresa').textContent(), 'Empresa LILA');
+  });
+
   test('el botón Volver navega a la página interna anterior en lugar del index', async () => {
     await page.goto(baseUrl + RUTA_PANEL);
     await page.goto(baseUrl + RUTA_TRABAJADOR);

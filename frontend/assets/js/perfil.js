@@ -66,6 +66,7 @@ export class PaginaPerfil extends Pagina {
         this.#activarHabilidades();
         this.#activarGuardarYCancelar();
         this.#activarCv();
+        this.#activarPostulaciones();
         this.#activarMenuMovil();
         this.#cargarPerfil();
     }
@@ -498,6 +499,101 @@ export class PaginaPerfil extends Pagina {
         }
 
         this.#mostrarPerfil(resultado.datos);
+    }
+
+    #activarPostulaciones() {
+        document.getElementById('enlace-postulaciones')?.addEventListener(
+            'click',
+            event => {
+                event.preventDefault();
+
+                if (this.#perfilGuardado?.rol !== 'trabajador') {
+                    return;
+                }
+
+                document.querySelector('.lp-banner').hidden = true;
+                document.querySelector('.lp-grid').hidden = true;
+                document.getElementById('vista-postulaciones').hidden = false;
+                document.querySelector('.lp-topbar h1').textContent =
+                    'Mis postulaciones';
+
+                document.querySelectorAll('.lp-menu a')
+                    .forEach(enlace => enlace.classList.remove('activo'));
+                event.currentTarget.classList.add('activo');
+
+                this.#cargarPostulaciones();
+            }
+        );
+    }
+
+    async #cargarPostulaciones() {
+        const mensaje = document.getElementById('postulaciones-mensaje');
+        const lista = document.getElementById('postulaciones-lista');
+        mensaje.textContent = 'Cargando postulaciones...';
+        lista.replaceChildren();
+
+        const resultado = await this.api.get('/api/postulaciones/mias');
+        if (resultado.estado === 401) {
+            window.location.href = '/frontend/auth/login.html';
+            return;
+        }
+        if (!resultado.ok || !Array.isArray(resultado.datos)) {
+            mensaje.textContent =
+                resultado.datos?.error || 'No se pudieron cargar tus postulaciones.';
+            return;
+        }
+        if (resultado.datos.length === 0) {
+            mensaje.textContent = 'Todavía no te postulaste a ninguna oferta.';
+            return;
+        }
+
+        mensaje.textContent = '';
+        const etiquetasEstado = {
+            recibida: 'Recibida',
+            en_revision: 'En revisión',
+            aceptada: 'Aceptada',
+            rechazada: 'Rechazada',
+            retirada: 'Retirada'
+        };
+
+        resultado.datos.forEach(postulacion => {
+            const tarjeta = document.createElement('article');
+            tarjeta.className = 'lp-postulacion-item';
+
+            const encabezado = document.createElement('div');
+            encabezado.className = 'lp-postulacion-encabezado';
+
+            const titulo = document.createElement('h3');
+            titulo.textContent = postulacion.oferta?.titulo || 'Oferta laboral';
+
+            const estado = document.createElement('span');
+            estado.className = `lp-postulacion-estado estado-${postulacion.estado}`;
+            estado.textContent = etiquetasEstado[postulacion.estado] || postulacion.estado;
+            encabezado.append(titulo, estado);
+
+            const empresa = document.createElement('p');
+            empresa.className = 'lp-postulacion-empresa';
+            empresa.textContent = postulacion.oferta?.empleador || 'Empleador';
+
+            const datos = document.createElement('p');
+            datos.className = 'lp-postulacion-datos';
+            datos.textContent = [
+                postulacion.oferta?.ubicacion,
+                postulacion.oferta?.modalidad,
+                postulacion.oferta?.pago
+            ].filter(Boolean).join(' · ');
+
+            const fecha = document.createElement('small');
+            const fechaPostulacion = new Date(
+                String(postulacion.creadaEn || '').replace(' ', 'T') + 'Z'
+            );
+            fecha.textContent = Number.isNaN(fechaPostulacion.getTime())
+                ? ''
+                : `Postulada el ${fechaPostulacion.toLocaleDateString('es-BO')}`;
+
+            tarjeta.append(encabezado, empresa, datos, fecha);
+            lista.appendChild(tarjeta);
+        });
     }
 
     // ======================================================
