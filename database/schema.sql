@@ -26,7 +26,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
         DEFAULT 'no_verificado',
     consentimiento_fecha TEXT NOT NULL,
     creado_en TEXT NOT NULL
-        DEFAULT CURRENT_TIMESTAMP
+        DEFAULT CURRENT_TIMESTAMP,
+    foto_nombre TEXT,
+    foto_ruta TEXT,
+    foto_tipo TEXT,
+    foto_tamano INTEGER,
+    foto_actualizado_en TEXT
 );
 
 -- usuarios.rol se conserva temporalmente para compatibilidad y referencia al rol inicial.

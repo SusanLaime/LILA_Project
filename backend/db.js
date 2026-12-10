@@ -100,6 +100,20 @@ if (!nombresColumnas.has('correo')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
 }
 
+const columnasFotoPerfil = [
+  ['foto_nombre', 'TEXT'],
+  ['foto_ruta', 'TEXT'],
+  ['foto_tipo', 'TEXT'],
+  ['foto_tamano', 'INTEGER'],
+  ['foto_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasFotoPerfil) {
+  if (!nombresColumnas.has(nombre)) {
+    db.exec(`ALTER TABLE usuarios ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
 // 7. Cargar datos de prueba si no existen usuarios
 const resultado = db.prepare(
   'SELECT COUNT(*) AS total FROM usuarios'

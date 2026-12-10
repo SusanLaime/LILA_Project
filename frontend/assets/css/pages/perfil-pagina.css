@@ -423,6 +423,8 @@ main.perfil-page {
 
 .perfil-page .lp-chip-inicial {
 
+    position: relative;
+
     flex-shrink: 0;
 
     width: 38px;
@@ -444,6 +446,17 @@ main.perfil-page {
     background: var(--morado);
 
     border: 2px solid var(--lila);
+
+    overflow: hidden;
+
+}
+
+.perfil-page .lp-chip-inicial img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 
 }
 
@@ -615,6 +628,11 @@ main.perfil-page {
 
     border: 5px solid rgba(255, 255, 255, 0.45);
 
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    appearance: none;
+
 }
 
 .perfil-page .lp-banner-avatar svg {
@@ -623,6 +641,58 @@ main.perfil-page {
 
     height: 70%;
 
+}
+
+.perfil-page .lp-banner-foto {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+}
+
+.perfil-page .lp-banner-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.perfil-page .lp-foto-acciones {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.perfil-page .lp-foto-boton {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.perfil-page .lp-foto-boton:hover {
+    background: rgba(255, 255, 255, .28);
+}
+
+.perfil-page .lp-foto-boton:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.perfil-page .lp-foto-eliminar {
+    background: rgba(94, 29, 67, .25);
+}
+
+.perfil-page #foto-perfil-mensaje {
+    min-height: 16px;
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
 }
 
 /** ---------- Rejilla principal ---------- */

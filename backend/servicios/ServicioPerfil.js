@@ -31,6 +31,7 @@ export class ServicioPerfil {
     const trabajador = usuario.obtenerPerfil('trabajador')?.aJSON() ?? null;
     const empleador = usuario.obtenerPerfil('empleador')?.aJSON() ?? null;
     const perfilActivo = rolActivo === 'empleador' ? empleador : trabajador;
+    const fotoGuardada = this.#usuarios.obtenerFotoPerfil(usuarioId);
 
     return {
       id: usuario.id,
@@ -47,6 +48,12 @@ export class ServicioPerfil {
       genero: perfilActivo?.genero ?? null,
       edad: perfilActivo?.edad ?? null,
       cv: rolActivo === 'trabajador' ? trabajador?.cv ?? null : null,
+      fotoPerfil: fotoGuardada?.foto_ruta ? {
+        nombre: fotoGuardada.foto_nombre,
+        tipo: fotoGuardada.foto_tipo,
+        tamano: fotoGuardada.foto_tamano,
+        actualizado_en: fotoGuardada.foto_actualizado_en
+      } : null,
       perfiles: { trabajador, empleador }
     };
   }
@@ -126,5 +133,30 @@ export class ServicioPerfil {
     }
 
     return this.#usuarios.eliminarCv(usuarioId);
+  }
+
+  guardarFotoPerfil(usuarioId, datos) {
+    if (!this.#usuarios.buscarPorId(usuarioId)) {
+      throw errorDeNegocio('Debes iniciar sesión.', 401);
+    }
+    return this.#usuarios.guardarFotoPerfil(usuarioId, datos);
+  }
+
+  obtenerFotoPerfil(usuarioId) {
+    if (!this.#usuarios.buscarPorId(usuarioId)) {
+      throw errorDeNegocio('Debes iniciar sesión.', 401);
+    }
+    const foto = this.#usuarios.obtenerFotoPerfil(usuarioId);
+    if (!foto?.foto_ruta) {
+      throw errorDeNegocio('No tienes una foto de perfil cargada.', 404);
+    }
+    return foto;
+  }
+
+  eliminarFotoPerfil(usuarioId) {
+    if (!this.#usuarios.buscarPorId(usuarioId)) {
+      throw errorDeNegocio('Debes iniciar sesión.', 401);
+    }
+    return this.#usuarios.eliminarFotoPerfil(usuarioId);
   }
 }

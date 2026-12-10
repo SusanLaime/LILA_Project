@@ -9,7 +9,7 @@
 import express from 'express';
 import multer from 'multer';
 import { mkdirSync, readFileSync, unlinkSync } from 'node:fs';
-import { dirname, resolve, extname } from 'node:path';
+import { basename, dirname, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
@@ -17,6 +17,7 @@ export class PerfilController {
   #servicio;
   #raiz;
   #subir;
+  #subirFoto;
 
   constructor(servicioPerfil, middlewareSesion) {
     this.#servicio = servicioPerfil;
@@ -24,7 +25,9 @@ export class PerfilController {
     this.router = express.Router();
 
     const carpetaCv = resolve(this.#raiz, 'uploads', 'curriculums');
+    const carpetaFotos = resolve(this.#raiz, 'uploads', 'fotos-perfil');
     mkdirSync(carpetaCv, { recursive: true });
+    mkdirSync(carpetaFotos, { recursive: true });
 
     const almacenamiento = multer.diskStorage({
       destination: (req, file, callback) => callback(null, carpetaCv),
@@ -44,6 +47,36 @@ export class PerfilController {
         ) {
           return callback(Object.assign(
             new Error('Solo se permiten archivos PDF.'),
+            { estadoArchivo: 400 }
+          ));
+        }
+        callback(null, true);
+      }
+    });
+
+    const extensionesFoto = {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp'
+    };
+    const almacenamientoFotos = multer.diskStorage({
+      destination: (req, file, callback) => callback(null, carpetaFotos),
+      filename: (req, file, callback) => {
+        const identificador = randomBytes(12).toString('hex');
+        callback(
+          null,
+          `foto-${req.usuarioId}-${identificador}${extensionesFoto[file.mimetype]}`
+        );
+      }
+    });
+
+    this.#subirFoto = multer({
+      storage: almacenamientoFotos,
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      fileFilter: (req, file, callback) => {
+        if (!Object.hasOwn(extensionesFoto, file.mimetype)) {
+          return callback(Object.assign(
+            new Error('La foto debe estar en formato JPG, PNG o WebP.'),
             { estadoArchivo: 400 }
           ));
         }
@@ -81,6 +114,15 @@ export class PerfilController {
     this.router.delete('/cv', (req, res, next) =>
       this.#eliminarCv(req, res, next));
 
+    this.router.post('/foto', this.#subirFoto.single('foto'), (req, res, next) =>
+      this.#subirFotoPerfil(req, res, next));
+
+    this.router.get('/foto', (req, res, next) =>
+      this.#descargarFotoPerfil(req, res, next));
+
+    this.router.delete('/foto', (req, res, next) =>
+      this.#eliminarFotoPerfil(req, res, next));
+
     // Responde con mensajes claros a errores de formato o tamaño de Multer.
     this.router.use((error, req, res, next) => {
       if (error.estadoArchivo) {
@@ -88,12 +130,16 @@ export class PerfilController {
       }
       if (error.code === 'LIMIT_FILE_SIZE') {
         return res.status(400).json({
-          error: 'El CV no puede superar 5 MB.'
+          error: req.path === '/foto'
+            ? 'La foto no puede superar 5 MB.'
+            : 'El CV no puede superar 5 MB.'
         });
       }
       if (error instanceof multer.MulterError) {
         return res.status(400).json({
-          error: 'No se pudo procesar el archivo PDF.'
+          error: req.path === '/foto'
+            ? 'No se pudo procesar la foto de perfil.'
+            : 'No se pudo procesar el archivo PDF.'
         });
       }
       return next(error);
@@ -204,6 +250,134 @@ export class PerfilController {
         return res.status(error.estado).json({ error: error.message });
       }
       return next(error);
+    }
+  }
+
+  #subirFotoPerfil(req, res, next) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'Selecciona una foto de perfil.' });
+      }
+
+      const contenido = readFileSync(req.file.path);
+      if (!this.#esImagenValida(contenido, req.file.mimetype)) {
+        this.#limpiarSubida(req.file.path);
+        return res.status(400).json({
+          error: 'El archivo no contiene una imagen JPG, PNG o WebP válida.'
+        });
+      }
+
+      const datos = {
+        nombre: basename(req.file.originalname)
+          .replace(/[\u0000-\u001f\u007f]/g, '')
+          .slice(0, 255),
+        ruta: `uploads/fotos-perfil/${req.file.filename}`,
+        tipo: req.file.mimetype,
+        tamano: req.file.size,
+        actualizado_en: new Date().toISOString()
+      };
+      const anterior = this.#servicio.guardarFotoPerfil(req.usuarioId, datos);
+      if (anterior?.foto_ruta) {
+        this.#eliminarArchivoGuardado(anterior.foto_ruta, 'fotos-perfil');
+      }
+
+      return res.status(200).json({
+        mensaje: 'Foto de perfil guardada correctamente.',
+        fotoPerfil: {
+          nombre: datos.nombre,
+          tipo: datos.tipo,
+          tamano: datos.tamano,
+          actualizado_en: datos.actualizado_en
+        }
+      });
+    } catch (error) {
+      if (req.file) this.#limpiarSubida(req.file.path);
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  #descargarFotoPerfil(req, res, next) {
+    try {
+      const foto = this.#servicio.obtenerFotoPerfil(req.usuarioId);
+      const ruta = resolve(this.#raiz, foto.foto_ruta);
+      const carpetaPermitida = resolve(this.#raiz, 'uploads', 'fotos-perfil');
+      if (dirname(ruta) !== carpetaPermitida) {
+        return res.status(404).json({ error: 'Foto de perfil no encontrada.' });
+      }
+
+      res.set('Content-Type', foto.foto_tipo);
+      res.set('Cache-Control', 'private, no-store');
+      return res.sendFile(ruta, error => {
+        if (error && !res.headersSent) {
+          return res.status(404).json({ error: 'Foto de perfil no encontrada.' });
+        }
+      });
+    } catch (error) {
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  #eliminarFotoPerfil(req, res, next) {
+    try {
+      const anterior = this.#servicio.eliminarFotoPerfil(req.usuarioId);
+      if (anterior?.foto_ruta) {
+        this.#eliminarArchivoGuardado(anterior.foto_ruta, 'fotos-perfil');
+      }
+      return res.status(200).json({
+        mensaje: 'Foto de perfil eliminada correctamente.'
+      });
+    } catch (error) {
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  #esImagenValida(contenido, tipo) {
+    if (tipo === 'image/jpeg') {
+      return contenido.length >= 3 &&
+        contenido[0] === 0xff &&
+        contenido[1] === 0xd8 &&
+        contenido[2] === 0xff;
+    }
+    if (tipo === 'image/png') {
+      return contenido.subarray(0, 8).equals(
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+      );
+    }
+    return tipo === 'image/webp' &&
+      contenido.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      contenido.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+
+  #limpiarSubida(ruta) {
+    try {
+      unlinkSync(ruta);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        console.error('No se pudo limpiar la foto temporal:', error);
+      }
+    }
+  }
+
+  #eliminarArchivoGuardado(rutaRelativa, subcarpeta) {
+    const ruta = resolve(this.#raiz, rutaRelativa);
+    const carpetaPermitida = resolve(this.#raiz, 'uploads', subcarpeta);
+    if (dirname(ruta) !== carpetaPermitida) return;
+
+    try {
+      unlinkSync(ruta);
+    } catch (error) {
+      if (error.code !== 'ENOENT') {
+        console.error('No se pudo eliminar el archivo de perfil:', error);
+      }
     }
   }
 

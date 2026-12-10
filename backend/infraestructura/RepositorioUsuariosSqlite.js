@@ -234,4 +234,41 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
 
     return anterior;
   }
+
+  guardarFotoPerfil(usuarioId, datos) {
+    const anterior = this.obtenerFotoPerfil(usuarioId);
+    this.#db.prepare(`
+      UPDATE usuarios
+      SET foto_nombre = ?, foto_ruta = ?, foto_tipo = ?,
+          foto_tamano = ?, foto_actualizado_en = ?
+      WHERE id = ?
+    `).run(
+      datos.nombre,
+      datos.ruta,
+      datos.tipo,
+      datos.tamano,
+      datos.actualizado_en,
+      usuarioId
+    );
+    return anterior;
+  }
+
+  obtenerFotoPerfil(usuarioId) {
+    return this.#db.prepare(`
+      SELECT foto_nombre, foto_ruta, foto_tipo, foto_tamano, foto_actualizado_en
+      FROM usuarios
+      WHERE id = ?
+    `).get(usuarioId) ?? null;
+  }
+
+  eliminarFotoPerfil(usuarioId) {
+    const anterior = this.obtenerFotoPerfil(usuarioId);
+    this.#db.prepare(`
+      UPDATE usuarios
+      SET foto_nombre = NULL, foto_ruta = NULL, foto_tipo = NULL,
+          foto_tamano = NULL, foto_actualizado_en = NULL
+      WHERE id = ?
+    `).run(usuarioId);
+    return anterior;
+  }
 }

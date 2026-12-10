@@ -22,4 +22,8 @@ export class RepositorioUsuarios {
   guardarCv(usuarioId, datos) { throw new Error('No implementado'); }
   obtenerCv(usuarioId) { throw new Error('No implementado'); }
   eliminarCv(usuarioId) { throw new Error('No implementado'); }
+
+  guardarFotoPerfil(usuarioId, datos) { throw new Error('No implementado'); }
+  obtenerFotoPerfil(usuarioId) { throw new Error('No implementado'); }
+  eliminarFotoPerfil(usuarioId) { throw new Error('No implementado'); }
 }

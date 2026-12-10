@@ -165,10 +165,10 @@
                     </div>
                     <!-- USUARIO -->
                     <div class="lp-chip">
-                        <span
-                            class="lp-chip-inicial"
-                            id="chip-inicial"
-                        >?</span>
+                        <span class="lp-chip-inicial" id="chip-inicial">
+                            <span id="chip-inicial-text">?</span>
+                            <img id="foto-perfil-chip" alt="Foto de perfil" hidden>
+                        </span>
                         <div>
                             <strong id="chip-nombre">
                                 Cargando...
@@ -200,15 +200,39 @@
                             en LILA.
                         </p>
                     </div>
-                    <div class="lp-banner-avatar">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             fill="currentColor"
-                             viewBox="0 0 16 16"
-                             aria-hidden="true">
-                            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
-                            <path fill-rule="evenodd"
-                                  d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
-                        </svg>
+                    <div class="lp-banner-foto">
+                        <button
+                            type="button"
+                            class="lp-banner-avatar"
+                            id="btn-seleccionar-foto"
+                            aria-label="Seleccionar foto de perfil"
+                            title="Seleccionar foto de perfil"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 fill="currentColor"
+                                 viewBox="0 0 16 16"
+                                 aria-hidden="true">
+                                <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
+                                <path fill-rule="evenodd"
+                                      d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
+                            </svg>
+                            <img id="foto-perfil-banner" alt="Foto de perfil" hidden>
+                        </button>
+                        <input
+                            id="foto-perfil-archivo"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                            hidden
+                        >
+                        <div class="lp-foto-acciones">
+                            <button type="button" id="btn-subir-foto" class="lp-foto-boton">
+                                Subir foto
+                            </button>
+                            <button type="button" id="btn-eliminar-foto" class="lp-foto-boton lp-foto-eliminar" hidden>
+                                Eliminar foto
+                            </button>
+                        </div>
+                        <p id="foto-perfil-mensaje" role="status" aria-live="polite"></p>
                     </div>
                 </section>
                 <!--* =====================================*

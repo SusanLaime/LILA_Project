@@ -148,6 +148,19 @@ borra. `disponibilidad` también es opcional y acepta `Tiempo completo`, `Tiempo
 `Por proyecto` o `Por servicio`; se guarda únicamente en el perfil de trabajador. El perfil
 del empleador no modifica estos datos del trabajador.
 
+### Foto de perfil
+
+Las rutas de foto requieren sesión y están disponibles para cuentas con perfil trabajador,
+empleador o ambos:
+
+- `POST /api/perfil/foto`: recibe `foto` como formulario multipart; acepta JPG, PNG o WebP de
+  hasta 5 MB. Reemplaza la foto anterior.
+- `GET /api/perfil/foto`: entrega la foto de la cuenta autenticada.
+- `DELETE /api/perfil/foto`: elimina la foto y restablece el icono predeterminado.
+
+El archivo se almacena en `uploads/fotos-perfil/`; SQLite guarda solo su ruta y metadatos en
+las columnas `foto_*` de `usuarios`.
+
 | Estado | Cuándo | Respuesta |
 |---|---|---|
 | `200` | Perfil guardado | Perfil actualizado, con el mismo formato de `GET` |

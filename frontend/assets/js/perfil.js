@@ -14,7 +14,7 @@
 import { Pagina } from './nucleo/Pagina.js';
 import { ClienteApi } from './nucleo/ClienteApi.js';
 import { Sesion } from './nucleo/Sesion.js';
-import { initHeader } from './components.js';
+import { actualizarFotoHeader, initHeader } from './components.js';
 
 export class PaginaPerfil extends Pagina {
 
@@ -40,6 +40,14 @@ export class PaginaPerfil extends Pagina {
     #btnSubirCv;
     #btnVerCv;
     #btnEliminarCv;
+    #fotoArchivo;
+    #btnSeleccionarFoto;
+    #btnSubirFoto;
+    #btnEliminarFoto;
+    #fotoBanner;
+    #fotoChip;
+    #fotoPerfilMensaje;
+    #fotoObjectUrl = null;
 
     // Estado de la página
     #listaHabilidades = [];
@@ -67,6 +75,7 @@ export class PaginaPerfil extends Pagina {
         this.#activarHabilidades();
         this.#activarGuardarYCancelar();
         this.#activarCv();
+        this.#activarFotoPerfil();
         this.#activarPostulaciones();
         this.#activarMenuMovil();
         this.#cargarPerfil();
@@ -102,6 +111,13 @@ export class PaginaPerfil extends Pagina {
         this.#btnSubirCv = document.getElementById('btn-subir-cv');
         this.#btnVerCv = document.getElementById('btn-ver-cv');
         this.#btnEliminarCv = document.getElementById('btn-eliminar-cv');
+        this.#fotoArchivo = document.getElementById('foto-perfil-archivo');
+        this.#btnSeleccionarFoto = document.getElementById('btn-seleccionar-foto');
+        this.#btnSubirFoto = document.getElementById('btn-subir-foto');
+        this.#btnEliminarFoto = document.getElementById('btn-eliminar-foto');
+        this.#fotoBanner = document.getElementById('foto-perfil-banner');
+        this.#fotoChip = document.getElementById('foto-perfil-chip');
+        this.#fotoPerfilMensaje = document.getElementById('foto-perfil-mensaje');
     }
 
     // ======================================================
@@ -405,7 +421,7 @@ export class PaginaPerfil extends Pagina {
         document.getElementById('chip-rol').textContent =
             rol;
 
-        document.getElementById('chip-inicial').textContent =
+        document.getElementById('chip-inicial-text').textContent =
             nombre.trim().charAt(0).toUpperCase();
 
         // Resumen
@@ -471,6 +487,7 @@ export class PaginaPerfil extends Pagina {
 
         // Funciones existentes del proyecto
         initHeader(estado, rol);
+        this.#cargarFotoPerfil(perfil.fotoPerfil);
         this.#actualizarProgreso(perfil);
     }
 
@@ -502,6 +519,175 @@ export class PaginaPerfil extends Pagina {
         }
 
         this.#mostrarPerfil(resultado.datos);
+    }
+
+    #activarFotoPerfil() {
+        const seleccionar = () => this.#fotoArchivo?.click();
+        this.#btnSeleccionarFoto?.addEventListener('click', seleccionar);
+        this.#btnSubirFoto?.addEventListener('click', seleccionar);
+        this.#fotoArchivo?.addEventListener('change', () => {
+            const archivo = this.#fotoArchivo.files?.[0];
+            if (archivo) this.#subirFotoPerfil(archivo);
+        });
+        this.#btnEliminarFoto?.addEventListener(
+            'click',
+            () => this.#eliminarFotoPerfil()
+        );
+    }
+
+    #presentarFotoPerfil(url) {
+        if (this.#fotoObjectUrl) {
+            URL.revokeObjectURL(this.#fotoObjectUrl);
+            this.#fotoObjectUrl = null;
+        }
+
+        const icono = this.#btnSeleccionarFoto.querySelector('svg');
+        const inicial = document.getElementById('chip-inicial-text');
+        if (!url) {
+            this.#fotoBanner.hidden = true;
+            this.#fotoChip.hidden = true;
+            icono.hidden = false;
+            inicial.hidden = false;
+            this.#btnSubirFoto.textContent = 'Subir foto';
+            this.#btnEliminarFoto.hidden = true;
+            actualizarFotoHeader(null);
+            return;
+        }
+
+        this.#fotoObjectUrl = url;
+        this.#fotoBanner.src = url;
+        this.#fotoBanner.hidden = false;
+        this.#fotoChip.src = url;
+        this.#fotoChip.hidden = false;
+        icono.hidden = true;
+        inicial.hidden = true;
+        this.#btnSubirFoto.textContent = 'Cambiar foto';
+        this.#btnEliminarFoto.hidden = false;
+        actualizarFotoHeader(url);
+    }
+
+    async #cargarFotoPerfil(fotoPerfil) {
+        this.#fotoPerfilMensaje.textContent = '';
+        if (!fotoPerfil) {
+            this.#presentarFotoPerfil(null);
+            return true;
+        }
+
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            if (!respuesta.ok) {
+                throw new Error(`El servidor respondió ${respuesta.status}.`);
+            }
+
+            this.#presentarFotoPerfil(URL.createObjectURL(await respuesta.blob()));
+            return true;
+        } catch (error) {
+            console.error('Error al cargar foto de perfil:', error);
+            this.#presentarFotoPerfil(null);
+            this.#fotoPerfilMensaje.textContent =
+                'No se pudo cargar la foto de perfil.';
+            return false;
+        }
+    }
+
+    async #subirFotoPerfil(archivo) {
+        const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!tiposPermitidos.includes(archivo.type)) {
+            this.#fotoPerfilMensaje.textContent = 'Elige una imagen JPG, PNG o WebP.';
+            this.#fotoArchivo.value = '';
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.#fotoPerfilMensaje.textContent = 'La foto no puede superar 5 MB.';
+            this.#fotoArchivo.value = '';
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('foto', archivo);
+        this.#btnSubirFoto.disabled = true;
+        this.#btnSeleccionarFoto.disabled = true;
+        this.#fotoPerfilMensaje.textContent = 'Subiendo foto...';
+
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#fotoPerfilMensaje.textContent =
+                    datos.error || 'No se pudo guardar la foto.';
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.fotoPerfil = datos.fotoPerfil;
+            }
+            const cargada = await this.#cargarFotoPerfil(datos.fotoPerfil);
+            if (cargada) {
+                this.#fotoPerfilMensaje.textContent = 'Foto de perfil actualizada.';
+            }
+        } catch (error) {
+            console.error('Error al subir foto de perfil:', error);
+            this.#fotoPerfilMensaje.textContent = 'No se pudo guardar la foto.';
+        } finally {
+            this.#btnSubirFoto.disabled = false;
+            this.#btnSeleccionarFoto.disabled = false;
+            this.#fotoArchivo.value = '';
+        }
+    }
+
+    async #eliminarFotoPerfil() {
+        if (!window.confirm('¿Deseas eliminar tu foto de perfil?')) {
+            return;
+        }
+
+        this.#btnEliminarFoto.disabled = true;
+        this.#fotoPerfilMensaje.textContent = 'Eliminando foto...';
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#fotoPerfilMensaje.textContent =
+                    datos.error || 'No se pudo eliminar la foto.';
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.fotoPerfil = null;
+            }
+            this.#presentarFotoPerfil(null);
+            this.#fotoPerfilMensaje.textContent =
+                'Foto de perfil eliminada. Se muestra el icono predeterminado.';
+        } catch (error) {
+            console.error('Error al eliminar foto de perfil:', error);
+            this.#fotoPerfilMensaje.textContent = 'No se pudo eliminar la foto.';
+        } finally {
+            this.#btnEliminarFoto.disabled = false;
+        }
     }
 
     #activarPostulaciones() {

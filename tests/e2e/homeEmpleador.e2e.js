@@ -476,6 +476,86 @@ describe('Carga de la página', () => {
     assert.equal(datosGuardados.disponibilidad, 'Por proyecto');
   });
 
+  test('el perfil permite subir y eliminar una foto personalizada', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+      'base64'
+    );
+    await page.route('**/api/perfil/foto', async route => {
+      if (route.request().method() === 'POST') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            fotoPerfil: {
+              nombre: 'perfil.png',
+              tipo: 'image/png',
+              tamano: png.length,
+              actualizado_en: new Date().toISOString()
+            }
+          })
+        });
+      }
+      if (route.request().method() === 'DELETE') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ mensaje: 'Foto eliminada.' })
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: png
+      });
+    });
+    await page.route('**/api/perfil*', route => {
+      if (new URL(route.request().url()).pathname !== '/api/perfil') {
+        return route.fallback();
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          nombre: 'Ana',
+          rol: 'trabajador',
+          roles: ['trabajador'],
+          estado_verificacion: 'no_verificado',
+          ciudad: 'Cochabamba',
+          telefono: '70000000',
+          genero: 'femenino',
+          edad: 25,
+          habilidades: 'Ventas',
+          experiencia: 'Dos años',
+          fotoPerfil: null
+        })
+      });
+    });
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    assert.equal(await page.locator('#btn-seleccionar-foto svg').isVisible(), true);
+    await page.locator('#foto-perfil-archivo').setInputFiles({
+      name: 'perfil.png',
+      mimeType: 'image/png',
+      buffer: png
+    });
+    await page.waitForFunction(() =>
+      !document.getElementById('foto-perfil-banner').hidden
+    );
+    assert.equal(await page.locator('.navbar-cambio .nav-avatar img').isVisible(), true);
+
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('#btn-eliminar-foto');
+    await page.waitForFunction(() =>
+      document.getElementById('foto-perfil-banner').hidden
+    );
+    assert.equal(await page.locator('#btn-seleccionar-foto svg').isVisible(), true);
+    assert.equal(await page.locator('.navbar-cambio .nav-avatar svg').isVisible(), true);
+  });
+
   test('el botón Volver navega a la página interna anterior en lugar del index', async () => {
     await page.goto(baseUrl + RUTA_PANEL);
     await page.goto(baseUrl + RUTA_TRABAJADOR);

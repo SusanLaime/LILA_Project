@@ -2,6 +2,9 @@
 // Prueba /api/perfil: exige sesión, devuelve los roles y el perfil activo, agrega un rol faltante, impide editar roles que el usuario no tiene y mantiene separados los datos de trabajador y empleador.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 process.env.DB_PATH = ':memory:';
 process.env.JWT_SECRET = 'solo-para-pruebas-de-integracion';
@@ -44,6 +47,7 @@ const server = app.listen(0, '127.0.0.1');
 await new Promise(resolve => server.once('listening', resolve));
 const url = `http://127.0.0.1:${server.address().port}/api/perfil`;
 const token = crearToken({ id: usuarioId });
+const raizProyecto = fileURLToPath(new URL('../', import.meta.url));
 
 after(async () => {
   await new Promise((resolve, reject) => {
@@ -78,6 +82,7 @@ test('GET perfil requiere sesión y devuelve roles y perfil activo', async () =>
   assert.equal(resultado.body.rol, 'trabajador');
   assert.equal(resultado.body.ciudad, 'La Paz');
   assert.equal(resultado.body.correo, null);
+  assert.equal(resultado.body.fotoPerfil, null);
   assert.equal(resultado.body.perfiles.trabajador.experiencia, 'Un año');
   assert.equal('ci' in resultado.body, false);
   assert.equal('password_hash' in resultado.body, false);
@@ -316,4 +321,97 @@ test('el perfil trabajador puede subir, consultar y eliminar un CV PDF', async (
 
   const perfilSinCv = await pedirPerfil();
   assert.equal(perfilSinCv.body.cv, null);
+});
+
+test('la foto de perfil se guarda para trabajador y empleador y se puede reemplazar o eliminar', async () => {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+    'base64'
+  );
+  const crearFormularioFoto = contenido => {
+    const formData = new FormData();
+    formData.append(
+      'foto',
+      new Blob([contenido], { type: 'image/png' }),
+      'foto.png'
+    );
+    return formData;
+  };
+  const subirFoto = (authorization, contenido = png) => fetch(`${url}/foto`, {
+    method: 'POST',
+    headers: { Authorization: authorization },
+    body: crearFormularioFoto(contenido)
+  });
+
+  const anonimo = await fetch(`${url}/foto`);
+  assert.equal(anonimo.status, 401);
+
+  const subida = await subirFoto(`Bearer ${token}`);
+  const cuerpoSubida = await subida.json();
+  assert.equal(subida.status, 200, cuerpoSubida.error);
+  assert.equal(cuerpoSubida.fotoPerfil.tipo, 'image/png');
+
+  const guardada = db.prepare(
+    'SELECT foto_ruta FROM usuarios WHERE id = ?'
+  ).get(usuarioId).foto_ruta;
+  const rutaGuardada = resolve(raizProyecto, guardada);
+  assert.ok(existsSync(rutaGuardada));
+
+  const corrupta = await subirFoto(`Bearer ${token}`, Buffer.from('not an image'));
+  assert.equal(corrupta.status, 400);
+  assert.equal(
+    db.prepare('SELECT foto_ruta FROM usuarios WHERE id = ?').get(usuarioId).foto_ruta,
+    guardada
+  );
+
+  const descarga = await fetch(`${url}/foto`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  assert.equal(descarga.status, 200);
+  assert.equal(descarga.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await descarga.arrayBuffer()), png);
+
+  const fotoEnPerfil = await pedirPerfil();
+  assert.equal(fotoEnPerfil.body.fotoPerfil.tipo, 'image/png');
+
+  const reemplazo = await subirFoto(`Bearer ${token}`);
+  assert.equal(reemplazo.status, 200);
+  const rutaReemplazada = db.prepare(
+    'SELECT foto_ruta FROM usuarios WHERE id = ?'
+  ).get(usuarioId).foto_ruta;
+  assert.notEqual(rutaReemplazada, guardada);
+  assert.equal(existsSync(rutaGuardada), false);
+
+  const eliminacion = await fetch(`${url}/foto`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  assert.equal(eliminacion.status, 200);
+  assert.equal(existsSync(resolve(raizProyecto, rutaReemplazada)), false);
+  assert.equal(
+    db.prepare('SELECT foto_ruta FROM usuarios WHERE id = ?').get(usuarioId).foto_ruta,
+    null
+  );
+
+  const empresaId = Number(db.prepare(`
+    INSERT INTO usuarios (
+      nombre, ci, telefono, password_hash, rol, consentimiento_fecha
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    'Empresa Foto',
+    '1234599',
+    '70000099',
+    'hash-solo-pruebas',
+    'empleador',
+    new Date().toISOString()
+  ).lastInsertRowid);
+  const tokenEmpresa = crearToken({ id: empresaId });
+  const fotoEmpresa = await subirFoto(`Bearer ${tokenEmpresa}`);
+  assert.equal(fotoEmpresa.status, 200);
+  const eliminadaEmpresa = await fetch(`${url}/foto`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${tokenEmpresa}` }
+  });
+  assert.equal(eliminadaEmpresa.status, 200);
 });
