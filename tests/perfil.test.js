@@ -176,6 +176,7 @@ test('PUT perfil guarda los datos del perfil trabajador', async () => {
       experiencia: 'Dos años',
       genero: 'femenino',
       edad: 30,
+      disponibilidad: 'Por proyecto',
       correo: '  ana@example.com  '
     }
   });
@@ -183,11 +184,37 @@ test('PUT perfil guarda los datos del perfil trabajador', async () => {
   assert.equal(resultado.response.status, 200);
   assert.equal(resultado.body.ciudad, 'Cochabamba');
   assert.equal(resultado.body.habilidades, 'Atención al cliente');
+  assert.equal(resultado.body.disponibilidad, 'Por proyecto');
   assert.equal(resultado.body.correo, 'ana@example.com');
   assert.equal(resultado.body.perfiles.trabajador.edad, 30);
+  assert.equal(
+    db.prepare(
+      'SELECT disponibilidad FROM perfiles_trabajador WHERE usuario_id = ?'
+    ).get(usuarioId).disponibilidad,
+    'Por proyecto'
+  );
 
   const perfilGuardado = await pedirPerfil();
   assert.equal(perfilGuardado.body.correo, 'ana@example.com');
+  assert.equal(perfilGuardado.body.disponibilidad, 'Por proyecto');
+});
+
+test('PUT perfil rechaza una disponibilidad no permitida', async () => {
+  const resultado = await pedirPerfil({
+    method: 'PUT',
+    body: {
+      rol: 'trabajador',
+      ciudad: 'Cochabamba',
+      habilidades: 'Atención al cliente',
+      experiencia: 'Dos años',
+      genero: 'femenino',
+      edad: 30,
+      disponibilidad: 'Flexible'
+    }
+  });
+
+  assert.equal(resultado.response.status, 400);
+  assert.match(resultado.body.error, /disponibilidad válida/i);
 });
 
 test('PUT perfil permite borrar el correo y rechaza direcciones inválidas', async () => {

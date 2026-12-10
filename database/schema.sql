@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS usuario_roles (
 );
 
 -- Perfil de trabajador: una fila por usuario que tiene el rol trabajador.
--- Guarda ciudad, habilidades, experiencia, género y edad.
+-- Guarda ciudad, habilidades, experiencia, género, edad y disponibilidad laboral.
 CREATE TABLE IF NOT EXISTS perfiles_trabajador (
     usuario_id INTEGER PRIMARY KEY
         REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -52,6 +52,16 @@ CREATE TABLE IF NOT EXISTS perfiles_trabajador (
     experiencia TEXT,
     genero TEXT,
     edad INTEGER,
+    disponibilidad TEXT
+        CHECK (
+            disponibilidad IS NULL OR
+            disponibilidad IN (
+                'Tiempo completo',
+                'Tiempo parcial',
+                'Por proyecto',
+                'Por servicio'
+            )
+        ),
     cv_nombre TEXT,
     cv_ruta TEXT,
     cv_tipo TEXT,

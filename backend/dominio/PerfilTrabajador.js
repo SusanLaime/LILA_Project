@@ -8,6 +8,7 @@ export class PerfilTrabajador extends Perfil {
   constructor({
     habilidades = null,
     experiencia = null,
+    disponibilidad = null,
     cv_nombre = null,
     cv_ruta = null,
     cv_tipo = null,
@@ -18,6 +19,7 @@ export class PerfilTrabajador extends Perfil {
     super(comunes);
     this.habilidades = habilidades;
     this.experiencia = experiencia;
+    this.disponibilidad = disponibilidad;
     this.cv = cv_nombre ? {
       nombre: cv_nombre,
       ruta: cv_ruta,
@@ -35,6 +37,9 @@ export class PerfilTrabajador extends Perfil {
     super.actualizar(datos);
     this.habilidades = datos.habilidades.trim();
     this.experiencia = datos.experiencia.trim();
+    if (Object.hasOwn(datos, 'disponibilidad')) {
+      this.disponibilidad = datos.disponibilidad || null;
+    }
   }
 
   aJSON() {
@@ -44,6 +49,7 @@ export class PerfilTrabajador extends Perfil {
       experiencia: this.experiencia,
       genero: this.genero,
       edad: this.edad,
+      disponibilidad: this.disponibilidad,
       cv: this.cv
     };
   }

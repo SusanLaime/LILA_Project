@@ -104,7 +104,7 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
 
     if (roles.includes('trabajador')) {
       const datos = this.#db.prepare(`
-        SELECT ciudad, habilidades, experiencia, genero, edad,
+        SELECT ciudad, habilidades, experiencia, genero, edad, disponibilidad,
                cv_nombre, cv_ruta, cv_tipo, cv_tamano, cv_actualizado_en
         FROM perfiles_trabajador
         WHERE usuario_id = ?
@@ -161,7 +161,8 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
         ).run(usuario.id);
         this.#db.prepare(`
           UPDATE perfiles_trabajador
-          SET ciudad = ?, habilidades = ?, experiencia = ?, genero = ?, edad = ?
+          SET ciudad = ?, habilidades = ?, experiencia = ?, genero = ?, edad = ?,
+              disponibilidad = ?
           WHERE usuario_id = ?
         `).run(
           perfil.ciudad,
@@ -169,6 +170,7 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
           perfil.experiencia,
           perfil.genero,
           perfil.edad,
+          perfil.disponibilidad,
           usuario.id
         );
       } else {

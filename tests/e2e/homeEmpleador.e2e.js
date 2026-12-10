@@ -428,6 +428,54 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('.lp-postulacion-empresa').textContent(), 'Empresa LILA');
   });
 
+  test('el perfil trabajador permite guardar una disponibilidad del desplegable', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+
+    let datosGuardados;
+    const perfil = {
+      nombre: 'Ana',
+      rol: 'trabajador',
+      roles: ['trabajador'],
+      estado_verificacion: 'no_verificado',
+      ciudad: 'Cochabamba',
+      telefono: '70000000',
+      genero: 'femenino',
+      edad: 25,
+      habilidades: 'Ventas',
+      experiencia: 'Dos años',
+      disponibilidad: 'Tiempo completo'
+    };
+
+    await page.route('**/api/perfil*', async route => {
+      if (route.request().method() === 'PUT') {
+        datosGuardados = route.request().postDataJSON();
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...perfil, ...datosGuardados })
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(perfil)
+      });
+    });
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    await page.selectOption('#disponibilidad', 'Por proyecto');
+    assert.equal(await page.isEnabled('#disponibilidad'), true);
+    await page.click('#btn-guardar-perfil');
+    await page.waitForFunction(() => {
+      const estado = document.getElementById('perfil-mensaje');
+      return estado?.textContent.includes('Perfil guardado correctamente.');
+    });
+
+    assert.equal(datosGuardados.disponibilidad, 'Por proyecto');
+  });
+
   test('el botón Volver navega a la página interna anterior en lugar del index', async () => {
     await page.goto(baseUrl + RUTA_PANEL);
     await page.goto(baseUrl + RUTA_TRABAJADOR);

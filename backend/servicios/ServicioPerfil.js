@@ -43,6 +43,7 @@ export class ServicioPerfil {
       ciudad: perfilActivo?.ciudad ?? null,
       habilidades: rolActivo === 'trabajador' ? trabajador?.habilidades ?? null : null,
       experiencia: rolActivo === 'trabajador' ? trabajador?.experiencia ?? null : null,
+      disponibilidad: rolActivo === 'trabajador' ? trabajador?.disponibilidad ?? null : null,
       genero: perfilActivo?.genero ?? null,
       edad: perfilActivo?.edad ?? null,
       cv: rolActivo === 'trabajador' ? trabajador?.cv ?? null : null,

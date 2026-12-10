@@ -24,6 +24,7 @@ export class PaginaPerfil extends Pagina {
     #telefono;
     #correo;
     #experiencia;
+    #disponibilidad;
     #genero;
     #edad;
     #habilidades;
@@ -83,6 +84,7 @@ export class PaginaPerfil extends Pagina {
         this.#telefono = document.getElementById('telefono-perfil');
         this.#correo = document.getElementById('correo-perfil');
         this.#experiencia = document.getElementById('experiencia');
+        this.#disponibilidad = document.getElementById('disponibilidad');
         this.#genero = document.getElementById('genero');
         this.#edad = document.getElementById('edad');
 
@@ -449,6 +451,7 @@ export class PaginaPerfil extends Pagina {
         this.#renderizarHabilidades();
 
         this.#experiencia.value = perfil.experiencia || '';
+        this.#disponibilidad.value = perfil.disponibilidad || '';
         this.#actualizarContador();
 
         // Mantener el comportamiento por roles
@@ -775,6 +778,10 @@ export class PaginaPerfil extends Pagina {
             experiencia: esTrabajador
                 ? this.#experiencia.value
                 : (perfilGuardado.experiencia || ''),
+
+            ...(esTrabajador
+                ? { disponibilidad: this.#disponibilidad.value || null }
+                : {}),
 
             ...(esTrabajador
                 ? { correo: this.#correo.value }

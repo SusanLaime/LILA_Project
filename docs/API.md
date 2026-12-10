@@ -138,12 +138,15 @@ el perfil que se actualiza y debe pertenecer a la cuenta.
   "experiencia": "Dos años como vendedora",
   "genero": "femenino",
   "edad": 25,
+  "disponibilidad": "Tiempo completo",
   "correo": "ana@example.com"
 }
 ```
 
 `correo` es opcional, solo se puede editar en el perfil de trabajador y una cadena vacía lo
-borra. El perfil del empleador no modifica este dato compartido de la cuenta.
+borra. `disponibilidad` también es opcional y acepta `Tiempo completo`, `Tiempo parcial`,
+`Por proyecto` o `Por servicio`; se guarda únicamente en el perfil de trabajador. El perfil
+del empleador no modifica estos datos del trabajador.
 
 | Estado | Cuándo | Respuesta |
 |---|---|---|

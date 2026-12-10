@@ -113,6 +113,21 @@ export function validarPerfil(datos) {
         `El campo ${campo} debe ser texto de máximo ${maximo} caracteres.`
       );
     }
+
+    const disponibilidadesPermitidas = [
+      'Tiempo completo',
+      'Tiempo parcial',
+      'Por proyecto',
+      'Por servicio'
+    ];
+    if (
+      datos.disponibilidad !== undefined &&
+      datos.disponibilidad !== null &&
+      datos.disponibilidad !== '' &&
+      !disponibilidadesPermitidas.includes(datos.disponibilidad)
+    ) {
+      errores.push('Selecciona una disponibilidad válida.');
+    }
   }
 
   if (datos.correo !== undefined && datos.correo !== null) {
