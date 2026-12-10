@@ -354,6 +354,11 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('#header-placeholder .nav-home-back svg').isVisible(), true);
     assert.equal(await page.locator('#header-placeholder #btn-cambiar-rol').isVisible(), false);
     assert.equal(await page.locator('#enlace-inicio').isVisible(), false);
+    const tamanosNombre = await page.locator('.lp-banner h2').evaluate(elemento => [
+      getComputedStyle(elemento).fontSize,
+      getComputedStyle(elemento.querySelector('.profile-name')).fontSize
+    ]);
+    assert.equal(tamanosNombre[1], tamanosNombre[0]);
     assert.deepEqual(erroresConsola, []);
   });
 
@@ -465,6 +470,13 @@ describe('Carga de la página', () => {
     });
 
     await page.goto(baseUrl + RUTA_PERFIL);
+    const edadY = await page.locator('#edad').evaluate(elemento =>
+      elemento.closest('.perfil-campo').getBoundingClientRect().top
+    );
+    const disponibilidadY = await page.locator('#disponibilidad').evaluate(elemento =>
+      elemento.closest('.perfil-campo').getBoundingClientRect().top
+    );
+    assert.equal(Math.round(disponibilidadY), Math.round(edadY));
     await page.selectOption('#disponibilidad', 'Por proyecto');
     assert.equal(await page.isEnabled('#disponibilidad'), true);
     await page.click('#btn-guardar-perfil');
@@ -554,6 +566,46 @@ describe('Carga de la página', () => {
     );
     assert.equal(await page.locator('#btn-seleccionar-foto svg').isVisible(), true);
     assert.equal(await page.locator('.navbar-cambio .nav-avatar svg').isVisible(), true);
+  });
+
+  test('el perfil indica los requisitos y muestra la insignia al subir el PDF', async () => {
+    await page.route('**/api/perfil/verificacion', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        estado_verificacion: 'verificado',
+        documentoIdentidad: {
+          nombre: 'identidad.pdf',
+          tipo: 'application/pdf',
+          tamano: 24,
+          actualizado_en: new Date().toISOString()
+        }
+      })
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    const instrucciones = await page.locator(
+      '.lp-verificacion-instrucciones'
+    ).textContent();
+    assert.match(instrucciones, /frente y reverso/i);
+    assert.match(instrucciones, /sosteniendo el carnet/i);
+
+    await page.locator('#documento-identidad').setInputFiles({
+      name: 'identidad.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\nDocumento')
+    });
+    await page.click('#btn-subir-documento-identidad');
+    await page.waitForFunction(() =>
+      document.getElementById('badge-verif')?.classList.contains('verificado')
+    );
+
+    assert.equal(await page.locator('#perfil-verificado-icono').isVisible(), true);
+    assert.match(
+      await page.locator('#documento-identidad-estado').textContent(),
+      /identidad\.pdf/
+    );
+    assert.deepEqual(erroresConsola, []);
   });
 
   test('el botón Volver navega a la página interna anterior en lugar del index', async () => {

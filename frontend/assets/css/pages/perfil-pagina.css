@@ -587,6 +587,32 @@ main.perfil-page {
 .perfil-page .lp-banner .profile-name {
 
     display: inline;
+    color: #fff;
+    font-size: inherit;
+
+}
+
+.perfil-page .lp-verificado-icono {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    margin-left: 6px;
+    vertical-align: middle;
+    color: #218838;
+}
+
+.perfil-page .lp-verificado-icono[hidden] {
+    display: none;
+}
+
+.perfil-page .lp-verificado-icono svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 
     margin: 0;
 
@@ -1656,6 +1682,36 @@ main.perfil-page {
     .perfil-page .lp-cv-boton:disabled {
         cursor: wait;
         opacity: .65;
+    }
+
+    .perfil-page .lp-verificacion-instrucciones {
+        padding-left: 22px;
+        color: #6d5a88;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .perfil-page .lp-verificacion-form {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .perfil-page .lp-verificacion-form label,
+    .perfil-page #documento-identidad-estado {
+        color: #6d5a88;
+        font-size: 12px;
+    }
+
+    .perfil-page #documento-identidad {
+        max-width: 100%;
+        color: #6d5a88;
+        font-size: 12px;
+    }
+
+    .perfil-page #verificacion-mensaje {
+        margin: 0;
+        font-size: 12px;
     }
 
     .perfil-page .lp-cv-eliminar {

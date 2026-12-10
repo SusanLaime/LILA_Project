@@ -192,6 +192,18 @@
                             <span class="profile-name">
                                 Cargando...
                             </span>
+                            <span
+                                id="perfil-verificado-icono"
+                                class="lp-verificado-icono"
+                                title="Perfil verificado"
+                                aria-label="Perfil verificado"
+                                hidden
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="m7 12 3.2 3.2L17.5 8"/>
+                                </svg>
+                            </span>
                         </h2>
                         <p class="lp-banner-sub">
                             Mantén tus datos actualizados
@@ -495,6 +507,37 @@
                                             >
                                         </div>
 
+                                        <!-- DISPONIBILIDAD -->
+                                        <div class="perfil-campo solo-trabajador">
+                                            <label for="disponibilidad">
+                                                <span class="lp-campo-etiqueta">
+                                                    <svg viewBox="0 0 24 24"
+                                                         aria-hidden="true">
+                                                        <rect x="3"
+                                                              y="5"
+                                                              width="18"
+                                                              height="16"
+                                                              rx="2"/>
+                                                        <path d="M7 2v6M17 2v6M3 11h18"/>
+                                                    </svg>
+                                                    Disponibilidad
+                                                </span>
+                                            </label>
+                                            <select
+                                                id="disponibilidad"
+                                                name="disponibilidad"
+                                            >
+                                                <option value="">Selecciona tu disponibilidad</option>
+                                                <option value="Tiempo completo">Tiempo completo</option>
+                                                <option value="Tiempo parcial">Tiempo parcial</option>
+                                                <option value="Por proyecto">Por proyecto</option>
+                                                <option value="Por servicio">Por servicio</option>
+                                            </select>
+                                            <small class="lp-campo-nota">
+                                                Elige el tipo de jornada que buscas.
+                                            </small>
+                                        </div>
+
                                         <!-- HABILIDADES -->
                                         <div class="perfil-campo solo-trabajador">
                                             <label for="habilidad-nueva">
@@ -562,36 +605,6 @@
                                                 id="habilidades"
                                                 name="habilidades"
                                             >
-                                        </div>
-                                        <!-- DISPONIBILIDAD -->
-                                        <div class="perfil-campo solo-trabajador">
-                                            <label for="disponibilidad">
-                                                <span class="lp-campo-etiqueta">
-                                                    <svg viewBox="0 0 24 24"
-                                                         aria-hidden="true">
-                                                        <rect x="3"
-                                                              y="5"
-                                                              width="18"
-                                                              height="16"
-                                                              rx="2"/>
-                                                        <path d="M7 2v6M17 2v6M3 11h18"/>
-                                                    </svg>
-                                                    Disponibilidad
-                                                </span>
-                                            </label>
-                                            <select
-                                                id="disponibilidad"
-                                                name="disponibilidad"
-                                            >
-                                                <option value="">Selecciona tu disponibilidad</option>
-                                                <option value="Tiempo completo">Tiempo completo</option>
-                                                <option value="Tiempo parcial">Tiempo parcial</option>
-                                                <option value="Por proyecto">Por proyecto</option>
-                                                <option value="Por servicio">Por servicio</option>
-                                            </select>
-                                            <small class="lp-campo-nota">
-                                                Elige el tipo de jornada que buscas.
-                                            </small>
                                         </div>
                                     </div>
                                     <!-- EXPERIENCIA -->
@@ -745,8 +758,36 @@
                                     Verificación de identidad
                                 </strong>
                                 <p>
-                                    Estará disponible próximamente.
+                                    Antes de subir tu documento, prepara un PDF de dos hojas:
                                 </p>
+                                <ol class="lp-verificacion-instrucciones">
+                                    <li>En la hoja 1, coloca una foto clara del frente y reverso de tu carnet de identidad.</li>
+                                    <li>En la hoja 2, agrega una foto tuya sosteniendo el carnet.</li>
+                                </ol>
+                                <p>El equipo revisará la información enviada.</p>
+                                <form id="verificacion-form" class="lp-verificacion-form">
+                                    <label for="documento-identidad">
+                                        Documento de identidad (PDF, máximo 5 MB)
+                                    </label>
+                                    <input
+                                        id="documento-identidad"
+                                        type="file"
+                                        accept="application/pdf,.pdf"
+                                    >
+                                    <button
+                                        id="btn-subir-documento-identidad"
+                                        class="lp-cv-boton"
+                                        type="submit"
+                                    >
+                                        Subir PDF
+                                    </button>
+                                    <small id="documento-identidad-estado"></small>
+                                    <p
+                                        id="verificacion-mensaje"
+                                        role="status"
+                                        aria-live="polite"
+                                    ></p>
+                                </form>
                             </div>
                             <div class="lp-aviso">
                                 <strong>

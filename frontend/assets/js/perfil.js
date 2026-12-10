@@ -48,6 +48,10 @@ export class PaginaPerfil extends Pagina {
     #fotoChip;
     #fotoPerfilMensaje;
     #fotoObjectUrl = null;
+    #documentoIdentidadArchivo;
+    #btnSubirDocumentoIdentidad;
+    #documentoIdentidadEstado;
+    #verificacionMensaje;
 
     // Estado de la página
     #listaHabilidades = [];
@@ -76,6 +80,7 @@ export class PaginaPerfil extends Pagina {
         this.#activarGuardarYCancelar();
         this.#activarCv();
         this.#activarFotoPerfil();
+        this.#activarVerificacionIdentidad();
         this.#activarPostulaciones();
         this.#activarMenuMovil();
         this.#cargarPerfil();
@@ -118,6 +123,14 @@ export class PaginaPerfil extends Pagina {
         this.#fotoBanner = document.getElementById('foto-perfil-banner');
         this.#fotoChip = document.getElementById('foto-perfil-chip');
         this.#fotoPerfilMensaje = document.getElementById('foto-perfil-mensaje');
+        this.#documentoIdentidadArchivo =
+            document.getElementById('documento-identidad');
+        this.#btnSubirDocumentoIdentidad =
+            document.getElementById('btn-subir-documento-identidad');
+        this.#documentoIdentidadEstado =
+            document.getElementById('documento-identidad-estado');
+        this.#verificacionMensaje =
+            document.getElementById('verificacion-mensaje');
     }
 
     // ======================================================
@@ -438,15 +451,8 @@ export class PaginaPerfil extends Pagina {
             tarjetaCiudad.textContent = perfil.ciudad || 'Sin registrar';
         }
 
-        const badge = document.getElementById('badge-verif');
-
-        badge.textContent =
-            estado.replaceAll('_', ' ').toUpperCase();
-
-        badge.classList.toggle(
-            'verificado',
-            estado === 'verificado'
-        );
+        this.#actualizarEstadoVerificacion(estado);
+        this.#mostrarDocumentoIdentidad(perfil.documentoIdentidad);
 
         // Campos de Mis datos
         this.#establecerCiudad(perfil.ciudad);
@@ -491,6 +497,24 @@ export class PaginaPerfil extends Pagina {
         this.#actualizarProgreso(perfil);
     }
 
+    #actualizarEstadoVerificacion(estado) {
+        const badge = document.getElementById('badge-verif');
+        badge.textContent = estado.replaceAll('_', ' ').toUpperCase();
+        badge.classList.toggle('verificado', estado === 'verificado');
+
+        const icono = document.getElementById('perfil-verificado-icono');
+        icono.hidden = estado !== 'verificado';
+    }
+
+    #mostrarDocumentoIdentidad(documento) {
+        this.#documentoIdentidadEstado.textContent = documento
+            ? `Documento cargado: ${documento.nombre}`
+            : 'Aún no has subido un documento.';
+        this.#btnSubirDocumentoIdentidad.textContent = documento
+            ? 'Reemplazar PDF'
+            : 'Subir PDF';
+    }
+
     // ======================================================
     // CONSULTAR PERFIL EN SQLITE MEDIANTE LA API
     // ======================================================
@@ -533,6 +557,81 @@ export class PaginaPerfil extends Pagina {
             'click',
             () => this.#eliminarFotoPerfil()
         );
+    }
+
+    #activarVerificacionIdentidad() {
+        document.getElementById('verificacion-form')?.addEventListener(
+            'submit',
+            event => this.#subirDocumentoIdentidad(event)
+        );
+    }
+
+    async #subirDocumentoIdentidad(event) {
+        event.preventDefault();
+        const archivo = this.#documentoIdentidadArchivo.files?.[0];
+        if (!archivo) {
+            this.#verificacionMensaje.textContent =
+                'Selecciona el documento PDF antes de continuar.';
+            return;
+        }
+        if (
+            archivo.type !== 'application/pdf' ||
+            !archivo.name.toLowerCase().endsWith('.pdf')
+        ) {
+            this.#verificacionMensaje.textContent =
+                'El documento debe estar en formato PDF.';
+            this.#documentoIdentidadArchivo.value = '';
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.#verificacionMensaje.textContent =
+                'El documento no puede superar 5 MB.';
+            this.#documentoIdentidadArchivo.value = '';
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('documento', archivo);
+        this.#btnSubirDocumentoIdentidad.disabled = true;
+        this.#verificacionMensaje.textContent = 'Subiendo documento...';
+
+        try {
+            const respuesta = await fetch('/api/perfil/verificacion', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#verificacionMensaje.textContent =
+                    datos.error || 'No se pudo subir el documento.';
+                return;
+            }
+
+            this.#perfilGuardado.estado_verificacion =
+                datos.estado_verificacion;
+            this.#perfilGuardado.documentoIdentidad =
+                datos.documentoIdentidad;
+            this.#actualizarEstadoVerificacion(datos.estado_verificacion);
+            this.#mostrarDocumentoIdentidad(datos.documentoIdentidad);
+            initHeader(datos.estado_verificacion, this.#perfilGuardado.rol);
+            this.#verificacionMensaje.textContent =
+                'Documento cargado. Tu perfil ahora aparece como verificado.';
+        } catch (error) {
+            console.error('Error al subir el documento de identidad:', error);
+            this.#verificacionMensaje.textContent =
+                'No se pudo subir el documento. Inténtalo nuevamente.';
+        } finally {
+            this.#btnSubirDocumentoIdentidad.disabled = false;
+            this.#documentoIdentidadArchivo.value = '';
+        }
     }
 
     #presentarFotoPerfil(url) {

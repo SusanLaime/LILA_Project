@@ -26,4 +26,7 @@ export class RepositorioUsuarios {
   guardarFotoPerfil(usuarioId, datos) { throw new Error('No implementado'); }
   obtenerFotoPerfil(usuarioId) { throw new Error('No implementado'); }
   eliminarFotoPerfil(usuarioId) { throw new Error('No implementado'); }
+
+  guardarDocumentoIdentidad(usuarioId, datos) { throw new Error('No implementado'); }
+  obtenerDocumentoIdentidad(usuarioId) { throw new Error('No implementado'); }
 }

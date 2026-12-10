@@ -161,6 +161,21 @@ empleador o ambos:
 El archivo se almacena en `uploads/fotos-perfil/`; SQLite guarda solo su ruta y metadatos en
 las columnas `foto_*` de `usuarios`.
 
+### Verificación de identidad
+
+La ruta requiere sesión y está disponible para cuentas con perfil trabajador, empleador o
+ambos:
+
+- `POST /api/perfil/verificacion`: recibe `documento` como formulario multipart; acepta solo
+  PDF de hasta 5 MB. Se espera un documento de dos hojas: en la primera, el frente y reverso
+  del carnet de identidad; en la segunda, una foto de la persona sosteniendo el carnet.
+- Al guardarse el documento, el estado de verificación cambia automáticamente a
+  `verificado`. El perfil incluye los metadatos del documento, pero nunca su ruta privada.
+
+El PDF se almacena de forma privada en `uploads/verificacion-identidad/`; SQLite guarda su
+ruta y metadatos en las columnas `documento_identidad_*` de `usuarios`. La subida reemplaza
+el archivo anterior.
+
 | Estado | Cuándo | Respuesta |
 |---|---|---|
 | `200` | Perfil guardado | Perfil actualizado, con el mismo formato de `GET` |

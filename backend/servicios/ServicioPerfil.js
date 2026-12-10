@@ -32,6 +32,7 @@ export class ServicioPerfil {
     const empleador = usuario.obtenerPerfil('empleador')?.aJSON() ?? null;
     const perfilActivo = rolActivo === 'empleador' ? empleador : trabajador;
     const fotoGuardada = this.#usuarios.obtenerFotoPerfil(usuarioId);
+    const documentoIdentidad = this.#usuarios.obtenerDocumentoIdentidad(usuarioId);
 
     return {
       id: usuario.id,
@@ -53,6 +54,12 @@ export class ServicioPerfil {
         tipo: fotoGuardada.foto_tipo,
         tamano: fotoGuardada.foto_tamano,
         actualizado_en: fotoGuardada.foto_actualizado_en
+      } : null,
+      documentoIdentidad: documentoIdentidad?.documento_identidad_ruta ? {
+        nombre: documentoIdentidad.documento_identidad_nombre,
+        tipo: documentoIdentidad.documento_identidad_tipo,
+        tamano: documentoIdentidad.documento_identidad_tamano,
+        actualizado_en: documentoIdentidad.documento_identidad_actualizado_en
       } : null,
       perfiles: { trabajador, empleador }
     };
@@ -158,5 +165,12 @@ export class ServicioPerfil {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
     return this.#usuarios.eliminarFotoPerfil(usuarioId);
+  }
+
+  guardarDocumentoIdentidad(usuarioId, datos) {
+    if (!this.#usuarios.buscarPorId(usuarioId)) {
+      throw errorDeNegocio('Debes iniciar sesión.', 401);
+    }
+    return this.#usuarios.guardarDocumentoIdentidad(usuarioId, datos);
   }
 }

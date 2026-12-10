@@ -31,7 +31,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
     foto_ruta TEXT,
     foto_tipo TEXT,
     foto_tamano INTEGER,
-    foto_actualizado_en TEXT
+    foto_actualizado_en TEXT,
+    documento_identidad_nombre TEXT,
+    documento_identidad_ruta TEXT,
+    documento_identidad_tipo TEXT,
+    documento_identidad_tamano INTEGER,
+    documento_identidad_actualizado_en TEXT
 );
 
 -- usuarios.rol se conserva temporalmente para compatibilidad y referencia al rol inicial.

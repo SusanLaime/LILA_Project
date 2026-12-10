@@ -114,6 +114,20 @@ for (const [nombre, tipo] of columnasFotoPerfil) {
   }
 }
 
+const columnasDocumentoIdentidad = [
+  ['documento_identidad_nombre', 'TEXT'],
+  ['documento_identidad_ruta', 'TEXT'],
+  ['documento_identidad_tipo', 'TEXT'],
+  ['documento_identidad_tamano', 'INTEGER'],
+  ['documento_identidad_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasDocumentoIdentidad) {
+  if (!nombresColumnas.has(nombre)) {
+    db.exec(`ALTER TABLE usuarios ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
 // 7. Cargar datos de prueba si no existen usuarios
 const resultado = db.prepare(
   'SELECT COUNT(*) AS total FROM usuarios'

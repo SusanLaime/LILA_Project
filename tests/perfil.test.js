@@ -2,7 +2,7 @@
 // Prueba /api/perfil: exige sesión, devuelve los roles y el perfil activo, agrega un rol faltante, impide editar roles que el usuario no tiene y mantiene separados los datos de trabajador y empleador.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,8 +48,16 @@ await new Promise(resolve => server.once('listening', resolve));
 const url = `http://127.0.0.1:${server.address().port}/api/perfil`;
 const token = crearToken({ id: usuarioId });
 const raizProyecto = fileURLToPath(new URL('../', import.meta.url));
+const archivosIdentidad = [];
 
 after(async () => {
+  for (const ruta of archivosIdentidad) {
+    try {
+      unlinkSync(ruta);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
   await new Promise((resolve, reject) => {
     server.close(error => error ? reject(error) : resolve());
   });
@@ -414,4 +422,119 @@ test('la foto de perfil se guarda para trabajador y empleador y se puede reempla
     headers: { Authorization: `Bearer ${tokenEmpresa}` }
   });
   assert.equal(eliminadaEmpresa.status, 200);
+});
+
+test('el PDF de identidad verifica automáticamente perfiles de trabajador y empleador', async () => {
+  const crearFormulario = (contenido, nombre = 'identidad.pdf') => {
+    const formData = new FormData();
+    formData.append(
+      'documento',
+      new Blob([contenido], { type: 'application/pdf' }),
+      nombre
+    );
+    return formData;
+  };
+  const subir = (authorization, contenido, nombre) => fetch(
+    `${url}/verificacion`,
+    {
+      method: 'POST',
+      headers: { Authorization: authorization },
+      body: crearFormulario(contenido, nombre)
+    }
+  );
+
+  const anonima = await fetch(`${url}/verificacion`, {
+    method: 'POST',
+    body: crearFormulario('%PDF-1.4\nDocumento')
+  });
+  assert.equal(anonima.status, 401);
+
+  const invalida = await subir(
+    `Bearer ${token}`,
+    'no es un PDF',
+    'identidad.pdf'
+  );
+  assert.equal(invalida.status, 400);
+  assert.equal(
+    db.prepare('SELECT estado_verificacion FROM usuarios WHERE id = ?')
+      .get(usuarioId).estado_verificacion,
+    'no_verificado'
+  );
+
+  const subida = await subir(
+    `Bearer ${token}`,
+    '%PDF-1.4\nDocumento de identidad',
+    'identidad.pdf'
+  );
+  const cuerpoSubida = await subida.json();
+  assert.equal(subida.status, 200, cuerpoSubida.error);
+  assert.equal(cuerpoSubida.estado_verificacion, 'verificado');
+  assert.equal('ruta' in cuerpoSubida.documentoIdentidad, false);
+
+  const rutaGuardada = db.prepare(
+    'SELECT documento_identidad_ruta FROM usuarios WHERE id = ?'
+  ).get(usuarioId).documento_identidad_ruta;
+  const archivoGuardado = resolve(raizProyecto, rutaGuardada);
+  archivosIdentidad.push(archivoGuardado);
+  assert.match(rutaGuardada, /^uploads\/verificacion-identidad\/identidad-/);
+  assert.ok(existsSync(archivoGuardado));
+
+  const perfilVerificado = await pedirPerfil();
+  assert.equal(perfilVerificado.body.estado_verificacion, 'verificado');
+  assert.equal(
+    perfilVerificado.body.documentoIdentidad.nombre,
+    'identidad.pdf'
+  );
+  assert.equal('ruta' in perfilVerificado.body.documentoIdentidad, false);
+
+  const reemplazo = await subir(
+    `Bearer ${token}`,
+    '%PDF-1.4\nDocumento actualizado',
+    'identidad-nueva.pdf'
+  );
+  assert.equal(reemplazo.status, 200);
+  const nuevaRuta = resolve(
+    raizProyecto,
+    db.prepare(
+      'SELECT documento_identidad_ruta FROM usuarios WHERE id = ?'
+    ).get(usuarioId).documento_identidad_ruta
+  );
+  archivosIdentidad.push(nuevaRuta);
+  assert.equal(existsSync(archivoGuardado), false);
+
+  const empleadorId = Number(db.prepare(`
+    INSERT INTO usuarios (
+      nombre, ci, telefono, password_hash, rol, consentimiento_fecha
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    'Empresa Verificada',
+    '1234588',
+    '70000088',
+    'hash-solo-pruebas',
+    'empleador',
+    new Date().toISOString()
+  ).lastInsertRowid);
+  db.prepare(
+    'INSERT INTO usuario_roles (usuario_id, rol) VALUES (?, ?)'
+  ).run(empleadorId, 'empleador');
+  const tokenEmpleador = crearToken({ id: empleadorId });
+  const subidaEmpleador = await subir(
+    `Bearer ${tokenEmpleador}`,
+    '%PDF-1.4\nDocumento de empresa',
+    'identidad-empresa.pdf'
+  );
+  assert.equal(subidaEmpleador.status, 200);
+  assert.equal(
+    db.prepare('SELECT estado_verificacion FROM usuarios WHERE id = ?')
+      .get(empleadorId).estado_verificacion,
+    'verificado'
+  );
+  const rutaEmpleador = resolve(
+    raizProyecto,
+    db.prepare(
+      'SELECT documento_identidad_ruta FROM usuarios WHERE id = ?'
+    ).get(empleadorId).documento_identidad_ruta
+  );
+  archivosIdentidad.push(rutaEmpleador);
 });

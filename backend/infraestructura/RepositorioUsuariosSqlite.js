@@ -271,4 +271,36 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
     `).run(usuarioId);
     return anterior;
   }
+
+  guardarDocumentoIdentidad(usuarioId, datos) {
+    const anterior = this.obtenerDocumentoIdentidad(usuarioId);
+    this.#db.prepare(`
+      UPDATE usuarios
+      SET documento_identidad_nombre = ?,
+          documento_identidad_ruta = ?,
+          documento_identidad_tipo = ?,
+          documento_identidad_tamano = ?,
+          documento_identidad_actualizado_en = ?,
+          estado_verificacion = 'verificado'
+      WHERE id = ?
+    `).run(
+      datos.nombre,
+      datos.ruta,
+      datos.tipo,
+      datos.tamano,
+      datos.actualizado_en,
+      usuarioId
+    );
+    return anterior;
+  }
+
+  obtenerDocumentoIdentidad(usuarioId) {
+    return this.#db.prepare(`
+      SELECT documento_identidad_nombre, documento_identidad_ruta,
+             documento_identidad_tipo, documento_identidad_tamano,
+             documento_identidad_actualizado_en
+      FROM usuarios
+      WHERE id = ?
+    `).get(usuarioId) ?? null;
+  }
 }

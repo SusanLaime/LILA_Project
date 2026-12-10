@@ -18,6 +18,7 @@ export class PerfilController {
   #raiz;
   #subir;
   #subirFoto;
+  #subirDocumentoIdentidad;
 
   constructor(servicioPerfil, middlewareSesion) {
     this.#servicio = servicioPerfil;
@@ -26,8 +27,10 @@ export class PerfilController {
 
     const carpetaCv = resolve(this.#raiz, 'uploads', 'curriculums');
     const carpetaFotos = resolve(this.#raiz, 'uploads', 'fotos-perfil');
+    const carpetaIdentidad = resolve(this.#raiz, 'uploads', 'verificacion-identidad');
     mkdirSync(carpetaCv, { recursive: true });
     mkdirSync(carpetaFotos, { recursive: true });
+    mkdirSync(carpetaIdentidad, { recursive: true });
 
     const almacenamiento = multer.diskStorage({
       destination: (req, file, callback) => callback(null, carpetaCv),
@@ -84,6 +87,31 @@ export class PerfilController {
       }
     });
 
+    const almacenamientoIdentidad = multer.diskStorage({
+      destination: (req, file, callback) => callback(null, carpetaIdentidad),
+      filename: (req, file, callback) => {
+        const identificador = randomBytes(12).toString('hex');
+        callback(null, `identidad-${req.usuarioId}-${identificador}.pdf`);
+      }
+    });
+
+    this.#subirDocumentoIdentidad = multer({
+      storage: almacenamientoIdentidad,
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      fileFilter: (req, file, callback) => {
+        if (
+          file.mimetype !== 'application/pdf' ||
+          extname(file.originalname).toLowerCase() !== '.pdf'
+        ) {
+          return callback(Object.assign(
+            new Error('El documento de identidad debe ser un PDF.'),
+            { estadoArchivo: 400 }
+          ));
+        }
+        callback(null, true);
+      }
+    });
+
     // Le pide al navegador no guardar en caché las respuestas del perfil.
     this.router.use((req, res, next) => {
       res.set('Cache-Control', 'no-store');
@@ -123,6 +151,12 @@ export class PerfilController {
     this.router.delete('/foto', (req, res, next) =>
       this.#eliminarFotoPerfil(req, res, next));
 
+    this.router.post(
+      '/verificacion',
+      this.#subirDocumentoIdentidad.single('documento'),
+      (req, res, next) => this.#subirDocumentoVerificacion(req, res, next)
+    );
+
     // Responde con mensajes claros a errores de formato o tamaño de Multer.
     this.router.use((error, req, res, next) => {
       if (error.estadoArchivo) {
@@ -132,7 +166,9 @@ export class PerfilController {
         return res.status(400).json({
           error: req.path === '/foto'
             ? 'La foto no puede superar 5 MB.'
-            : 'El CV no puede superar 5 MB.'
+            : req.path === '/verificacion'
+              ? 'El documento de identidad no puede superar 5 MB.'
+              : 'El CV no puede superar 5 MB.'
         });
       }
       if (error instanceof multer.MulterError) {
@@ -340,6 +376,63 @@ export class PerfilController {
     }
   }
 
+  #subirDocumentoVerificacion(req, res, next) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          error: 'Selecciona el PDF de verificación de identidad.'
+        });
+      }
+
+      const inicio = readFileSync(req.file.path)
+        .subarray(0, 1024)
+        .toString('ascii');
+      if (!inicio.startsWith('%PDF-')) {
+        this.#limpiarSubida(req.file.path);
+        return res.status(400).json({
+          error: 'El archivo no contiene un PDF válido.'
+        });
+      }
+
+      const datos = {
+        nombre: basename(req.file.originalname)
+          .replace(/[\u0000-\u001f\u007f]/g, '')
+          .slice(0, 255),
+        ruta: `uploads/verificacion-identidad/${req.file.filename}`,
+        tipo: 'application/pdf',
+        tamano: req.file.size,
+        actualizado_en: new Date().toISOString()
+      };
+      const anterior = this.#servicio.guardarDocumentoIdentidad(
+        req.usuarioId,
+        datos
+      );
+      if (anterior?.documento_identidad_ruta) {
+        this.#eliminarArchivoGuardado(
+          anterior.documento_identidad_ruta,
+          'verificacion-identidad'
+        );
+      }
+
+      return res.status(200).json({
+        mensaje: 'Documento recibido. El perfil se marcó como verificado.',
+        estado_verificacion: 'verificado',
+        documentoIdentidad: {
+          nombre: datos.nombre,
+          tipo: datos.tipo,
+          tamano: datos.tamano,
+          actualizado_en: datos.actualizado_en
+        }
+      });
+    } catch (error) {
+      if (req.file) this.#limpiarSubida(req.file.path);
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
   #esImagenValida(contenido, tipo) {
     if (tipo === 'image/jpeg') {
       return contenido.length >= 3 &&
@@ -362,7 +455,7 @@ export class PerfilController {
       unlinkSync(ruta);
     } catch (error) {
       if (error.code !== 'ENOENT') {
-        console.error('No se pudo limpiar la foto temporal:', error);
+        console.error('No se pudo limpiar el archivo temporal:', error);
       }
     }
   }
