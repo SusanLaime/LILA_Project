@@ -458,6 +458,11 @@ export class PaginaPerfil extends Pagina {
                 elemento.hidden = esEmpleador;
             });
 
+        document.querySelectorAll('.solo-empleador')
+            .forEach(elemento => {
+                elemento.hidden = !esEmpleador;
+            });
+
         this.#mostrarCv(perfil.cv);
 
         // Funciones existentes del proyecto

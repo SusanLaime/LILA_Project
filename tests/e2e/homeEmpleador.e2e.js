@@ -353,7 +353,30 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('#header-placeholder .nav-home-back').isVisible(), true);
     assert.equal(await page.locator('#header-placeholder .nav-home-back svg').isVisible(), true);
     assert.equal(await page.locator('#header-placeholder #btn-cambiar-rol').isVisible(), false);
+    assert.equal(await page.locator('#enlace-inicio').isVisible(), false);
     assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el enlace Inicio del menú lateral sigue visible para el perfil empleador', async () => {
+    await page.route('**/api/perfil*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        nombre: 'Empresa',
+        rol: 'empleador',
+        roles: ['empleador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'La Paz',
+        telefono: '70000000',
+        genero: '',
+        edad: null
+      })
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    await page.waitForSelector('#header-placeholder .nav-home-back svg');
+
+    assert.equal(await page.locator('#enlace-inicio').isVisible(), true);
   });
 
   test('el botón Volver navega a la página interna anterior en lugar del index', async () => {
