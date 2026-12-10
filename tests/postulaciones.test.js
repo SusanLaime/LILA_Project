@@ -15,16 +15,17 @@ const [
   import('../backend/seguridad.js')
 ]);
 
-function crearUsuario({ nombre, ci, telefono, roles, completo = true }) {
+function crearUsuario({ nombre, ci, telefono, correo = null, roles, completo = true }) {
   const id = Number(db.prepare(`
     INSERT INTO usuarios (
-      nombre, ci, telefono, password_hash, rol, consentimiento_fecha
+      nombre, ci, telefono, correo, password_hash, rol, consentimiento_fecha
     )
-    VALUES (?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(
     nombre,
     ci,
     telefono,
+    correo,
     'hash-solo-pruebas',
     roles[0],
     new Date().toISOString()
@@ -74,6 +75,7 @@ const trabajadorId = crearUsuario({
   nombre: 'Ana Trabajadora',
   ci: '1234503',
   telefono: '70000003',
+  correo: 'ana@example.com',
   roles: ['trabajador']
 });
 const otroTrabajadorId = crearUsuario({
@@ -207,6 +209,11 @@ test('ofertas y postulaciones aplican roles, perfil completo y propiedad', async
   assert.equal(postulada.response.status, 201, postulada.body.error);
   assert.equal(postulada.body.estado, 'recibida');
   const postulacionId = postulada.body.id;
+  const postulacionSinCorreo = await pedir(`/ofertas/${ofertaId}/postulaciones`, {
+    usuarioId: otroTrabajadorId,
+    method: 'POST'
+  });
+  assert.equal(postulacionSinCorreo.response.status, 201);
 
   const duplicada = await pedir(`/ofertas/${ofertaId}/postulaciones`, {
     usuarioId: trabajadorId,
@@ -224,8 +231,16 @@ test('ofertas y postulaciones aplican roles, perfil completo y propiedad', async
     usuarioId: empleadorId
   });
   assert.equal(postulantes.response.status, 200);
-  assert.equal(postulantes.body[0].trabajador.nombre, 'Ana Trabajadora');
-  assert.equal('telefono' in postulantes.body[0].trabajador, false);
+  const postulanteConCorreo = postulantes.body.find(
+    item => item.trabajadorId === trabajadorId
+  );
+  const postulanteSinCorreo = postulantes.body.find(
+    item => item.trabajadorId === otroTrabajadorId
+  );
+  assert.equal(postulanteConCorreo.trabajador.nombre, 'Ana Trabajadora');
+  assert.equal(postulanteConCorreo.trabajador.telefono, '70000003');
+  assert.equal(postulanteConCorreo.trabajador.correo, 'ana@example.com');
+  assert.equal(postulanteSinCorreo.trabajador.correo, null);
 
   const otraEmpresa = await pedir(`/ofertas/${ofertaId}/postulaciones`, {
     usuarioId: otroEmpleadorId

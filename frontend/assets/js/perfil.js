@@ -22,6 +22,7 @@ export class PaginaPerfil extends Pagina {
     #form;
     #ciudad;
     #telefono;
+    #correo;
     #experiencia;
     #genero;
     #edad;
@@ -73,6 +74,7 @@ export class PaginaPerfil extends Pagina {
 
         this.#ciudad = document.getElementById('ciudad');
         this.#telefono = document.getElementById('telefono-perfil');
+        this.#correo = document.getElementById('correo-perfil');
         this.#experiencia = document.getElementById('experiencia');
         this.#genero = document.getElementById('genero');
         this.#edad = document.getElementById('edad');
@@ -425,6 +427,7 @@ export class PaginaPerfil extends Pagina {
         this.#telefono.value = perfil.telefono
             ? `+591 ${perfil.telefono}`
             : '';
+        this.#correo.value = perfil.correo || '';
 
         this.#listaHabilidades = String(perfil.habilidades || '')
             .split(',')
@@ -523,7 +526,11 @@ export class PaginaPerfil extends Pagina {
 
             experiencia: esTrabajador
                 ? this.#experiencia.value
-                : (perfilGuardado.experiencia || '')
+                : (perfilGuardado.experiencia || ''),
+
+            ...(esTrabajador
+                ? { correo: this.#correo.value }
+                : {})
         };
 
         this.#guardando = true;

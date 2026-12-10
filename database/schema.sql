@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     nombre TEXT NOT NULL,
     ci TEXT NOT NULL UNIQUE,
     telefono TEXT NOT NULL UNIQUE,
+    correo TEXT,
     password_hash TEXT NOT NULL,
     rol TEXT NOT NULL
         CHECK (rol IN ('trabajador', 'empleador')),

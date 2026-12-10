@@ -179,6 +179,8 @@ beforeEach(async () => {
         ...item,
         trabajador: {
           nombre: 'Trabajador de prueba',
+          telefono: '70000001',
+          correo: 'trabajador@example.com',
           ciudad: 'Cochabamba',
           habilidades: 'Ventas',
           experiencia: 'Dos años'
@@ -914,6 +916,14 @@ describe('Gestión de postulaciones', () => {
     assert.equal(
       (await page.locator('.application-item h2').textContent()).trim(),
       'Trabajador de prueba'
+    );
+    assert.equal(
+      await page.getAttribute('.application-contact-actions a[href^="tel:"]', 'href'),
+      'tel:+59170000001'
+    );
+    assert.equal(
+      await page.getAttribute('.application-contact-actions a[href^="mailto:"]', 'href'),
+      'mailto:trabajador@example.com'
     );
 
     await page.selectOption('.application-item select', 'en_revision');

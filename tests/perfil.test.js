@@ -77,6 +77,7 @@ test('GET perfil requiere sesión y devuelve roles y perfil activo', async () =>
   assert.deepEqual(resultado.body.roles, ['trabajador']);
   assert.equal(resultado.body.rol, 'trabajador');
   assert.equal(resultado.body.ciudad, 'La Paz');
+  assert.equal(resultado.body.correo, null);
   assert.equal(resultado.body.perfiles.trabajador.experiencia, 'Un año');
   assert.equal('ci' in resultado.body, false);
   assert.equal('password_hash' in resultado.body, false);
@@ -174,14 +175,50 @@ test('PUT perfil guarda los datos del perfil trabajador', async () => {
       habilidades: 'Atención al cliente',
       experiencia: 'Dos años',
       genero: 'femenino',
-      edad: 30
+      edad: 30,
+      correo: '  ana@example.com  '
     }
   });
 
   assert.equal(resultado.response.status, 200);
   assert.equal(resultado.body.ciudad, 'Cochabamba');
   assert.equal(resultado.body.habilidades, 'Atención al cliente');
+  assert.equal(resultado.body.correo, 'ana@example.com');
   assert.equal(resultado.body.perfiles.trabajador.edad, 30);
+
+  const perfilGuardado = await pedirPerfil();
+  assert.equal(perfilGuardado.body.correo, 'ana@example.com');
+});
+
+test('PUT perfil permite borrar el correo y rechaza direcciones inválidas', async () => {
+  const correoInvalido = await pedirPerfil({
+    method: 'PUT',
+    body: {
+      rol: 'trabajador',
+      ciudad: 'Cochabamba',
+      habilidades: 'Atención al cliente',
+      experiencia: 'Dos años',
+      genero: 'femenino',
+      edad: 30,
+      correo: 'no-es-un-correo'
+    }
+  });
+  assert.equal(correoInvalido.response.status, 400);
+
+  const borrado = await pedirPerfil({
+    method: 'PUT',
+    body: {
+      rol: 'trabajador',
+      ciudad: 'Cochabamba',
+      habilidades: 'Atención al cliente',
+      experiencia: 'Dos años',
+      genero: 'femenino',
+      edad: 30,
+      correo: ''
+    }
+  });
+  assert.equal(borrado.response.status, 200);
+  assert.equal(borrado.body.correo, null);
 });
 
 test('una cuenta con ambos roles mantiene separados sus perfiles', async () => {

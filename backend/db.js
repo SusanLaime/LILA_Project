@@ -65,6 +65,10 @@ if (!nombresColumnas.has('edad')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN edad INTEGER');
 }
 
+if (!nombresColumnas.has('correo')) {
+  db.exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+}
+
 // 7. Cargar datos de prueba si no existen usuarios
 const resultado = db.prepare(
   'SELECT COUNT(*) AS total FROM usuarios'

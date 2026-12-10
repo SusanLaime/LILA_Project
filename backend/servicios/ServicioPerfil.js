@@ -36,6 +36,7 @@ export class ServicioPerfil {
       id: usuario.id,
       nombre: usuario.nombre,
       telefono: usuario.telefono,
+      correo: usuario.correo,
       estado_verificacion: usuario.estadoVerificacion,
       rol: rolActivo,
       roles,
@@ -84,6 +85,11 @@ export class ServicioPerfil {
 
     // Polimorfismo: cada perfil sabe qué campos actualizar.
     usuario.obtenerPerfil(rol).actualizar(datos);
+    if (rol === 'trabajador' && Object.hasOwn(datos, 'correo')) {
+      usuario.correo = typeof datos.correo === 'string' && datos.correo.trim()
+        ? datos.correo.trim()
+        : null;
+    }
     this.#usuarios.guardar(usuario);
     return this.ver(usuarioId, rol);
   }

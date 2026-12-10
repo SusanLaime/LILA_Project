@@ -51,6 +51,15 @@ after(() => {
 });
 
 test('migra roles y perfiles existentes sin perder sus datos', () => {
+  const columnasUsuarios = db.prepare(
+    'PRAGMA table_info(usuarios)'
+  ).all().map(({ name }) => name);
+  assert.ok(columnasUsuarios.includes('correo'));
+  assert.equal(
+    db.prepare('SELECT correo FROM usuarios WHERE id = 1').get().correo,
+    null
+  );
+
   const roles = db.prepare(`
     SELECT usuario_id, rol
     FROM usuario_roles

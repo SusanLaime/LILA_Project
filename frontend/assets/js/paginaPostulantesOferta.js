@@ -74,6 +74,27 @@ async function iniciar() {
 
     const acciones = document.createElement('div');
     acciones.className = 'application-item-actions';
+    const contacto = document.createElement('div');
+    contacto.className = 'application-contact-actions';
+    const telefono = String(postulacion.trabajador.telefono || '')
+      .replace(/\D/g, '');
+    if (telefono) {
+      const llamar = document.createElement('a');
+      llamar.href = `tel:${telefono.length === 8 ? '+591' : '+'}${telefono}`;
+      llamar.textContent = 'Llamar';
+      contacto.append(llamar);
+    }
+    if (postulacion.trabajador.correo) {
+      const correo = document.createElement('a');
+      correo.href = `mailto:${postulacion.trabajador.correo}`;
+      correo.textContent = 'Enviar correo';
+      contacto.append(correo);
+    } else {
+      const sinCorreo = document.createElement('span');
+      sinCorreo.textContent = 'No indicó correo';
+      contacto.append(sinCorreo);
+    }
+    acciones.append(contacto);
     if (postulacion.estado === 'retirada') {
       const retirada = document.createElement('span');
       retirada.className = 'application-status status-retirada';

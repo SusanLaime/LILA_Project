@@ -14,6 +14,7 @@ export class Usuario {
     nombre,
     ci = null,
     telefono = null,
+    correo = null,
     passwordHash = null,
     estadoVerificacion = 'no_verificado',
     rolOriginal = null
@@ -22,6 +23,7 @@ export class Usuario {
     this.nombre = nombre;
     this.ci = ci;
     this.telefono = telefono;
+    this.correo = correo;
     this.passwordHash = passwordHash;
     this.estadoVerificacion = estadoVerificacion;
     // Columna usuarios.rol: respaldo para cuentas antiguas sin perfiles.

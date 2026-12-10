@@ -72,6 +72,31 @@
     gap: 10px;
 }
 
+.application-contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.application-contact-actions a {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    padding: 7px 12px;
+    border: 1px solid #5b4b8a;
+    border-radius: 9px;
+    background: #5b4b8a;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.application-contact-actions span {
+    align-self: center;
+    color: #686579;
+    font-size: 13px;
+}
+
 .application-status {
     padding: 7px 11px;
     border-radius: 999px;

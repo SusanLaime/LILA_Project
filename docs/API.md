@@ -76,6 +76,7 @@ Ejemplo de respuesta:
   "id": 1,
   "nombre": "Ana Prueba",
   "telefono": "70000001",
+  "correo": null,
   "estado_verificacion": "no_verificado",
   "rol": "trabajador",
   "roles": ["trabajador", "empleador"],
@@ -136,9 +137,13 @@ el perfil que se actualiza y debe pertenecer a la cuenta.
   "habilidades": "Atención al cliente, ventas",
   "experiencia": "Dos años como vendedora",
   "genero": "femenino",
-  "edad": 25
+  "edad": 25,
+  "correo": "ana@example.com"
 }
 ```
+
+`correo` es opcional, solo se puede editar en el perfil de trabajador y una cadena vacía lo
+borra. El perfil del empleador no modifica este dato compartido de la cuenta.
 
 | Estado | Cuándo | Respuesta |
 |---|---|---|
@@ -216,7 +221,9 @@ historial. Una postulación retirada se puede volver a enviar; se reactiva como 
 ### `GET /api/ofertas/:id/postulaciones`
 
 Requiere sesión y que la oferta pertenezca a la cuenta con rol empleador. Devuelve nombre y
-datos laborales básicos del trabajador, sin CI ni teléfono.
+datos laborales básicos, teléfono y correo (si se registró) del trabajador. No devuelve CI.
+Estos datos solo se incluyen para el empleador propietario; nunca se exponen en la lista
+pública de ofertas ni en las postulaciones del propio trabajador.
 
 ### `PATCH /api/postulaciones/:id/estado`
 
@@ -231,6 +238,7 @@ que el trabajador retiró.
 ### Tabla `usuarios`
 
 Guarda la identidad y las credenciales de una persona: `id`, `nombre`, `ci`, `telefono`,
+`correo` (opcional),
 `password_hash`, `estado_verificacion`, `consentimiento_fecha` y `creado_en`. El CI y el
 teléfono son únicos; la contraseña se almacena como hash bcrypt.
 
@@ -276,6 +284,7 @@ Relaciona una oferta con un trabajador mediante `oferta_id` y `trabajador_id`. L
 | `nombre` | Obligatorio, entre 3 y 100 caracteres |
 | `ci` | Obligatorio, solo números, entre 5 y 10 dígitos |
 | `telefono` | Obligatorio, 8 dígitos, empieza con 6 o 7 |
+| `correo` | Opcional en el perfil de trabajador, máximo 254 caracteres y formato de correo válido |
 | `password` | Obligatoria, mínimo 8 caracteres |
 | `consentimiento` | Debe ser `true` |
 | `roles` | Lista no vacía, sin duplicados; cada elemento debe ser `trabajador` o `empleador` |

@@ -115,6 +115,20 @@ export function validarPerfil(datos) {
     }
   }
 
+  if (datos.correo !== undefined && datos.correo !== null) {
+    if (typeof datos.correo !== 'string') {
+      errores.push('El correo debe ser texto.');
+    } else {
+      const correo = datos.correo.trim();
+      if (
+        correo.length > 254 ||
+        (correo !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+      ) {
+        errores.push('Ingresa un correo válido de máximo 254 caracteres.');
+      }
+    }
+  }
+
   // Género obligatorio
   const generosPermitidos = [
       'masculino',

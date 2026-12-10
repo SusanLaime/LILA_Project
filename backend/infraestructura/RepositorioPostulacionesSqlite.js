@@ -72,7 +72,7 @@ export class RepositorioPostulacionesSqlite extends RepositorioPostulaciones {
     return this.#db.prepare(`
       SELECT p.id, p.oferta_id, p.trabajador_id, p.estado,
              p.creada_en, p.actualizada_en,
-             u.nombre AS trabajador,
+             u.nombre AS trabajador, u.telefono, u.correo,
              pt.ciudad, pt.habilidades, pt.experiencia
       FROM postulaciones p
       JOIN usuarios u ON u.id = p.trabajador_id
@@ -128,6 +128,8 @@ export class RepositorioPostulacionesSqlite extends RepositorioPostulaciones {
       ...(fila.trabajador !== undefined ? {
         trabajador: {
           nombre: fila.trabajador,
+          telefono: fila.telefono,
+          correo: fila.correo ?? null,
           ciudad: fila.ciudad,
           habilidades: fila.habilidades,
           experiencia: fila.experiencia

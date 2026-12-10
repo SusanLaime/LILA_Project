@@ -20,7 +20,7 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
 
   buscarPorId(id) {
     const fila = this.#db.prepare(`
-      SELECT id, nombre, ci, telefono, password_hash, rol, estado_verificacion
+      SELECT id, nombre, ci, telefono, correo, password_hash, rol, estado_verificacion
       FROM usuarios
       WHERE id = ?
     `).get(id);
@@ -29,7 +29,7 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
 
   buscarPorCi(ci) {
     const fila = this.#db.prepare(`
-      SELECT id, nombre, ci, telefono, password_hash, rol, estado_verificacion
+      SELECT id, nombre, ci, telefono, correo, password_hash, rol, estado_verificacion
       FROM usuarios
       WHERE ci = ?
     `).get(ci);
@@ -50,6 +50,9 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
         if (usuario.id === null) {
           this.#insertarUsuario(usuario);
         }
+        this.#db.prepare(
+          'UPDATE usuarios SET correo = ? WHERE id = ?'
+        ).run(usuario.correo, usuario.id);
         this.#guardarPerfiles(usuario);
         this.#db.exec('COMMIT');
       } catch (error) {
@@ -81,6 +84,7 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
       nombre: fila.nombre,
       ci: fila.ci,
       telefono: fila.telefono,
+      correo: fila.correo ?? null,
       passwordHash: fila.password_hash,
       estadoVerificacion: fila.estado_verificacion,
       rolOriginal: fila.rol
