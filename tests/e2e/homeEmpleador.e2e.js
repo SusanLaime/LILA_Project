@@ -101,6 +101,7 @@ beforeEach(async () => {
     }, new Date(ahora - 86400000).toISOString().replace('T', ' ').slice(0, 19))
   ];
   const postulacionesMock = [];
+  const favoritasMock = new Set();
 
   await context.route('**/api/**', async route => {
     const request = route.request();
@@ -123,6 +124,9 @@ beforeEach(async () => {
     if (ruta === '/api/ofertas/mias' && metodo === 'GET') {
       return responderJson(route, 200, ofertasMock);
     }
+    if (ruta === '/api/ofertas/favoritas' && metodo === 'GET') {
+      return responderJson(route, 200, Array.from(favoritasMock));
+    }
     if (ruta === '/api/ofertas' && metodo === 'GET') {
       return responderJson(route, 200,
         ofertasMock.filter(oferta => oferta.estado === 'active'));
@@ -143,6 +147,16 @@ beforeEach(async () => {
       if (!oferta) return responderJson(route, 404, { error: 'Oferta no encontrada.' });
       oferta.estado = request.postDataJSON().estado;
       return responderJson(route, 200, oferta);
+    }
+    const favorita = /^\/api\/ofertas\/(\d+)\/favorita$/.exec(ruta);
+    if (favorita) {
+      const ofertaId = Number(favorita[1]);
+      if (metodo === 'POST') favoritasMock.add(ofertaId);
+      if (metodo === 'DELETE') favoritasMock.delete(ofertaId);
+      return responderJson(route, 200, {
+        ofertaId,
+        guardada: favoritasMock.has(ofertaId)
+      });
     }
     if (ruta === '/api/postulaciones/mias' && metodo === 'GET') {
       return responderJson(route, 200, postulacionesMock.map(postulacion => ({
@@ -594,6 +608,28 @@ describe('Publicar oferta', () => {
     await page.locator('.offer-card:not([hidden]) .offer-details-button').click();
     assert.equal(await page.textContent('#modal-offer-title'), oferta.title);
     assert.equal(await page.textContent('#modal-offer-area'), 'Diseño y marketing');
+  });
+
+  test('el favorito de una oferta permanece guardado después de recargar la página', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card .offer-details-button');
+    await page.locator('.offer-card .offer-details-button').first().click();
+    await page.click('#offer-save-button');
+
+    assert.equal(
+      await page.getAttribute('#offer-save-button', 'aria-pressed'),
+      'true'
+    );
+
+    await page.reload();
+    await page.waitForSelector('.offer-card .offer-details-button');
+    await page.locator('.offer-card .offer-details-button').first().click();
+
+    assert.equal(
+      await page.getAttribute('#offer-save-button', 'aria-pressed'),
+      'true'
+    );
+    assert.equal(await page.textContent('#offer-save-button'), '♥ Oferta guardada');
   });
 
   test('la búsqueda de publicaciones del empleador también consulta ubicación y descripción', async () => {

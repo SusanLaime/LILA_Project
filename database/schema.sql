@@ -114,3 +114,17 @@ CREATE INDEX IF NOT EXISTS idx_postulaciones_trabajador
 
 CREATE INDEX IF NOT EXISTS idx_postulaciones_oferta
     ON postulaciones (oferta_id, creada_en DESC);
+
+-- Favoritos guardados por cada trabajador; se eliminan al borrar la cuenta
+-- o la oferta, y no se permiten duplicados.
+CREATE TABLE IF NOT EXISTS ofertas_favoritas (
+    trabajador_id INTEGER NOT NULL
+        REFERENCES usuarios(id) ON DELETE CASCADE,
+    oferta_id INTEGER NOT NULL
+        REFERENCES ofertas(id) ON DELETE CASCADE,
+    guardada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (trabajador_id, oferta_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ofertas_favoritas_trabajador
+    ON ofertas_favoritas (trabajador_id, guardada_en DESC);

@@ -195,6 +195,7 @@
                 <button class="home-primary-button" id="apply-button" type="button">Postularme</button>
                 <p id="apply-message" role="status" aria-live="polite"></p>
                 <button class="offer-save-button" id="offer-save-button" type="button" aria-pressed="false">♡ Guardar oferta</button>
+                <p id="favorite-message" role="status" aria-live="polite"></p>
             </div>
         </div>
     </div>
@@ -218,6 +219,8 @@
         const applyButton = document.getElementById('apply-button');
         const applyMessage = document.getElementById('apply-message');
         const applicationsByOffer = new Map();
+        const favoriteOfferIds = new Set();
+        let favoriteLoadError = '';
         let selectedOfferId = null;
         const modalityLabels = {
             'tiempo-completo': 'Tiempo completo',
@@ -310,6 +313,15 @@
         }
 
         const offers = Array.from(offerGrid.querySelectorAll('.offer-card'));
+        if (token) {
+            const favoritas = await pedirApi('/api/ofertas/favoritas', { token });
+            if (favoritas.ok && Array.isArray(favoritas.datos)) {
+                favoritas.datos.forEach(id => favoriteOfferIds.add(Number(id)));
+            } else {
+                favoriteLoadError =
+                    favoritas.datos?.error || 'No se pudieron cargar tus favoritos.';
+            }
+        }
         const workerCities = new Map(
             Array.from(cityFilter.options)
                 .filter(option => option.value !== 'todas')
@@ -401,6 +413,7 @@
         const offerModal = document.getElementById('offer-modal');
         const offerModalClose = document.getElementById('offer-modal-close');
         const offerSaveButton = document.getElementById('offer-save-button');
+        const favoriteMessage = document.getElementById('favorite-message');
         const offerModalFields = {
             area: document.getElementById('modal-offer-area'),
             title: document.getElementById('modal-offer-title'),
@@ -414,6 +427,12 @@
 
         function openOfferModal(offer) {
             selectedOfferId = Number(offer.dataset.id);
+            const isSaved = favoriteOfferIds.has(selectedOfferId);
+            offerSaveButton.setAttribute('aria-pressed', String(isSaved));
+            offerSaveButton.textContent = isSaved
+                ? '♥ Oferta guardada'
+                : '♡ Guardar oferta';
+            favoriteMessage.textContent = favoriteLoadError;
             const title = offer.querySelector('h3').textContent;
             const meta = Array.from(offer.querySelectorAll('.offer-meta span')).map(item => item.textContent);
             const category = offer.dataset.area === 'diseno' ? 'marketing' : offer.dataset.area;
@@ -493,10 +512,42 @@
             applyMessage.textContent = 'Tu postulación fue enviada correctamente.';
         });
         offerModalClose.addEventListener('click', closeOfferModal);
-        offerSaveButton.addEventListener('click', () => {
-            const isSaved = offerSaveButton.getAttribute('aria-pressed') === 'true';
-            offerSaveButton.setAttribute('aria-pressed', String(!isSaved));
-            offerSaveButton.textContent = isSaved ? '♡ Guardar oferta' : '♥ Oferta guardada';
+        offerSaveButton.addEventListener('click', async () => {
+            if (!token) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!selectedOfferId || offerSaveButton.disabled) return;
+
+            const isSaved = favoriteOfferIds.has(selectedOfferId);
+            offerSaveButton.disabled = true;
+            try {
+                const resultado = await pedirApi(
+                    `/api/ofertas/${selectedOfferId}/favorita`,
+                    { metodo: isSaved ? 'DELETE' : 'POST', token }
+                );
+                if (!resultado.ok) {
+                    favoriteMessage.textContent =
+                        resultado.datos?.error || 'No se pudo actualizar el favorito.';
+                    return;
+                }
+
+                if (isSaved) {
+                    favoriteOfferIds.delete(selectedOfferId);
+                } else {
+                    favoriteOfferIds.add(selectedOfferId);
+                }
+                const actualizado = favoriteOfferIds.has(selectedOfferId);
+                offerSaveButton.setAttribute('aria-pressed', String(actualizado));
+                offerSaveButton.textContent = actualizado
+                    ? '♥ Oferta guardada'
+                    : '♡ Guardar oferta';
+                favoriteMessage.textContent = actualizado
+                    ? 'Oferta guardada en favoritos.'
+                    : 'Oferta eliminada de favoritos.';
+            } finally {
+                offerSaveButton.disabled = false;
+            }
         });
         offerModal.addEventListener('click', event => {
             if (event.target === offerModal) closeOfferModal();

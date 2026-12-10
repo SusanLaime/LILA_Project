@@ -15,6 +15,18 @@ export class OfertasController {
       this.#responder(res, next, 200,
         () => this.#servicio.listarPropias(req.usuarioId)));
 
+    this.router.get('/favoritas', middlewareSesion.requiereSesion,
+      (req, res, next) => this.#responder(res, next, 200,
+        () => this.#servicio.listarFavoritas(req.usuarioId)));
+
+    this.router.post('/:id/favorita', middlewareSesion.requiereSesion,
+      (req, res, next) => this.#responder(res, next, 200,
+        () => this.#servicio.guardarFavorita(req.usuarioId, req.params.id)));
+
+    this.router.delete('/:id/favorita', middlewareSesion.requiereSesion,
+      (req, res, next) => this.#responder(res, next, 200,
+        () => this.#servicio.eliminarFavorita(req.usuarioId, req.params.id)));
+
     this.router.get('/', (req, res, next) =>
       this.#responder(res, next, 200,
         () => this.#servicio.listarActivas()));

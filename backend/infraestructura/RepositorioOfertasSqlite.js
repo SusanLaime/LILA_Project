@@ -83,6 +83,29 @@ export class RepositorioOfertasSqlite extends RepositorioOfertas {
     return Number(resultado.changes) > 0;
   }
 
+  listarFavoritas(trabajadorId) {
+    return this.#db.prepare(`
+      SELECT oferta_id
+      FROM ofertas_favoritas
+      WHERE trabajador_id = ?
+      ORDER BY guardada_en DESC, oferta_id DESC
+    `).all(trabajadorId).map(fila => Number(fila.oferta_id));
+  }
+
+  guardarFavorita(trabajadorId, ofertaId) {
+    this.#db.prepare(`
+      INSERT OR IGNORE INTO ofertas_favoritas (trabajador_id, oferta_id)
+      VALUES (?, ?)
+    `).run(trabajadorId, ofertaId);
+  }
+
+  eliminarFavorita(trabajadorId, ofertaId) {
+    this.#db.prepare(`
+      DELETE FROM ofertas_favoritas
+      WHERE trabajador_id = ? AND oferta_id = ?
+    `).run(trabajadorId, ofertaId);
+  }
+
   #mapear(fila) {
     return {
       id: Number(fila.id),

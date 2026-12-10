@@ -32,6 +32,30 @@ export class ServicioOfertas {
     return this.#ofertas.listarPorEmpleador(usuarioId);
   }
 
+  listarFavoritas(usuarioId) {
+    this.#requerirTrabajador(usuarioId);
+    return this.#ofertas.listarFavoritas(usuarioId);
+  }
+
+  guardarFavorita(usuarioId, idSolicitado) {
+    this.#requerirTrabajador(usuarioId);
+    const id = this.#leerId(idSolicitado);
+    const oferta = this.#ofertas.buscarPorId(id);
+    if (!oferta || oferta.estado !== 'active') {
+      throw errorDeNegocio('Oferta no encontrada o no disponible.', 404);
+    }
+
+    this.#ofertas.guardarFavorita(usuarioId, id);
+    return { ofertaId: id, guardada: true };
+  }
+
+  eliminarFavorita(usuarioId, idSolicitado) {
+    this.#requerirTrabajador(usuarioId);
+    const id = this.#leerId(idSolicitado);
+    this.#ofertas.eliminarFavorita(usuarioId, id);
+    return { ofertaId: id, guardada: false };
+  }
+
   crear(usuarioId, datos) {
     this.#requerirEmpleador(usuarioId);
     const oferta = this.#validar(datos);
@@ -58,6 +82,16 @@ export class ServicioOfertas {
     }
     if (!usuario.tieneRol('empleador')) {
       throw errorDeNegocio('Necesitas un perfil de empleador para realizar esta acción.', 403);
+    }
+  }
+
+  #requerirTrabajador(usuarioId) {
+    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    if (!usuario) {
+      throw errorDeNegocio('Debes iniciar sesión.', 401);
+    }
+    if (!usuario.tieneRol('trabajador')) {
+      throw errorDeNegocio('Necesitas un perfil de trabajador para guardar favoritos.', 403);
     }
   }
 

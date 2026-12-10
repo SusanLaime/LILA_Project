@@ -173,6 +173,46 @@ test('ofertas y postulaciones aplican roles, perfil completo y propiedad', async
   assert.equal(publicas.body.length, 1);
   assert.equal(publicas.body[0].titulo, datosOferta.titulo);
 
+  const favoritasAnonimo = await pedir('/ofertas/favoritas');
+  assert.equal(favoritasAnonimo.response.status, 401);
+
+  const favoritasEmpleador = await pedir('/ofertas/favoritas', {
+    usuarioId: empleadorId
+  });
+  assert.equal(favoritasEmpleador.response.status, 403);
+
+  const favoritasIniciales = await pedir('/ofertas/favoritas', {
+    usuarioId: trabajadorId
+  });
+  assert.deepEqual(favoritasIniciales.body, []);
+
+  const guardada = await pedir(`/ofertas/${ofertaId}/favorita`, {
+    usuarioId: trabajadorId,
+    method: 'POST'
+  });
+  assert.equal(guardada.response.status, 200);
+  assert.equal(guardada.body.guardada, true);
+
+  const duplicadaFavorita = await pedir(`/ofertas/${ofertaId}/favorita`, {
+    usuarioId: trabajadorId,
+    method: 'POST'
+  });
+  assert.equal(duplicadaFavorita.response.status, 200);
+  const favoritaTrasRecargar = await pedir('/ofertas/favoritas', {
+    usuarioId: trabajadorId
+  });
+  assert.deepEqual(favoritaTrasRecargar.body, [ofertaId]);
+
+  const eliminadaFavorita = await pedir(`/ofertas/${ofertaId}/favorita`, {
+    usuarioId: trabajadorId,
+    method: 'DELETE'
+  });
+  assert.equal(eliminadaFavorita.response.status, 200);
+  const favoritasEliminadas = await pedir('/ofertas/favoritas', {
+    usuarioId: trabajadorId
+  });
+  assert.deepEqual(favoritasEliminadas.body, []);
+
   const anonimoPostula = await pedir(`/ofertas/${ofertaId}/postulaciones`, {
     method: 'POST'
   });

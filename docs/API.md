@@ -162,6 +162,16 @@ Devuelve las ofertas activas. No requiere sesión.
 Cada elemento incluye `id`, `titulo`, `ubicacion`, `modalidad`, `tipoEmpleo`, `categoria`,
 `pago`, `descripcion`, `estado`, `creadaEn` y el nombre público del empleador.
 
+### Favoritos de ofertas
+
+Las siguientes rutas requieren sesión y perfil de trabajador:
+
+- `GET /api/ofertas/favoritas`: devuelve un arreglo con los identificadores de las ofertas guardadas.
+- `POST /api/ofertas/:id/favorita`: guarda una oferta activa como favorita; repetir la petición no duplica el registro.
+- `DELETE /api/ofertas/:id/favorita`: elimina la oferta de favoritos.
+
+Los favoritos se persisten en SQLite en `ofertas_favoritas`, vinculados al trabajador y a la oferta. Se eliminan automáticamente si se borra alguno de esos registros.
+
 ### `POST /api/ofertas`
 
 Requiere sesión y perfil de empleador. Crea una oferta propiedad de la cuenta autenticada.
