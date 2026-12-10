@@ -19,6 +19,12 @@ import { MiddlewareSesion } from './controladores/MiddlewareSesion.js';
 import { RegistroController } from './controladores/registroController.js';
 import { LoginController } from './controladores/loginController.js';
 import { PerfilController } from './controladores/perfilController.js';
+import { OfertasController } from './controladores/ofertasController.js';
+import { PostulacionesController } from './controladores/postulacionesController.js';
+import { RepositorioOfertasSqlite } from './infraestructura/RepositorioOfertasSqlite.js';
+import { RepositorioPostulacionesSqlite } from './infraestructura/RepositorioPostulacionesSqlite.js';
+import { ServicioOfertas } from './servicios/ServicioOfertas.js';
+import { ServicioPostulaciones } from './servicios/ServicioPostulaciones.js';
 
 // =====================================================================
 // RAÍZ DE COMPOSICIÓN
@@ -33,6 +39,17 @@ const tokens = new TokensJwt();
 const servicioAuth = new ServicioAuth({ usuarios, hasheador, tokens });
 const servicioPerfil = new ServicioPerfil({ usuarios });
 const middlewareSesion = new MiddlewareSesion(tokens);
+const repositorioOfertas = new RepositorioOfertasSqlite(db);
+const repositorioPostulaciones = new RepositorioPostulacionesSqlite(db);
+const servicioOfertas = new ServicioOfertas({
+  usuarios,
+  ofertas: repositorioOfertas
+});
+const servicioPostulaciones = new ServicioPostulaciones({
+  usuarios,
+  ofertas: repositorioOfertas,
+  postulaciones: repositorioPostulaciones
+});
 
 // =====================================================================
 // CONFIGURACIÓN DE DIRECTORIOS
@@ -81,6 +98,15 @@ app.use('/api/login', new LoginController(servicioAuth).router);
 
 // Perfil del usuario autenticado
 app.use('/api/perfil', new PerfilController(servicioPerfil, middlewareSesion).router);
+
+// Ofertas: públicas para consultar; las acciones de empleador requieren sesión.
+app.use('/api/ofertas', new OfertasController(servicioOfertas, middlewareSesion).router);
+
+// Postulaciones: requieren sesión y autorización por rol/propiedad.
+app.use('/api', new PostulacionesController(
+  servicioPostulaciones,
+  middlewareSesion
+).router);
 
 // =====================================================================
 // RUTA PRINCIPAL

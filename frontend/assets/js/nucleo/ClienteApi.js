@@ -23,4 +23,12 @@ export class ClienteApi {
     put(ruta, datos) {
         return pedirApi(ruta, { metodo: 'PUT', cuerpo: datos, token: this.#sesion.obtener() });
     }
+
+    patch(ruta, datos) {
+        return pedirApi(ruta, { metodo: 'PATCH', cuerpo: datos, token: this.#sesion.obtener() });
+    }
+
+    delete(ruta) {
+        return pedirApi(ruta, { metodo: 'DELETE', token: this.#sesion.obtener() });
+    }
 }

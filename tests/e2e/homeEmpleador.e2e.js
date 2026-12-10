@@ -53,6 +53,10 @@ after(async () => {
 beforeEach(async () => {
   // Contexto nuevo = localStorage vacío en cada prueba.
   context = await browser.newContext();
+  await context.addInitScript(() => {
+    localStorage.setItem('lila_token', 'token-de-prueba');
+    localStorage.setItem('lila_rol_activo', 'empleador');
+  });
   page = await context.newPage();
   erroresConsola = [];
   page.on('pageerror', error => erroresConsola.push(error.message));
@@ -64,6 +68,139 @@ beforeEach(async () => {
   });
   page.on('response', response => {
     if (response.status() >= 400) erroresConsola.push(`${response.status()} ${response.url()}`);
+  });
+
+  const ahora = Date.now();
+  const ofertasMock = [
+    crearOfertaMock(1, {
+      titulo: 'Ayudante de cocina',
+      ubicacion: 'Cochabamba',
+      modalidad: 'Tiempo parcial',
+      tipoEmpleo: 'formal',
+      categoria: 'gastronomia',
+      pago: 'Bs. 120 por día',
+      descripcion: 'Apoya en la preparación de alimentos y mantén organizada el área de trabajo.'
+    }, new Date(ahora - 4 * 86400000).toISOString().replace('T', ' ').slice(0, 19)),
+    crearOfertaMock(2, {
+      titulo: 'Diseñador/a para redes sociales',
+      ubicacion: 'Remoto',
+      modalidad: 'Por proyecto',
+      tipoEmpleo: 'no-formal',
+      categoria: 'marketing',
+      pago: 'Bs. 800 por proyecto',
+      descripcion: 'Crea piezas visuales para un emprendimiento local y ayuda a fortalecer su presencia digital.'
+    }, new Date(ahora - 3 * 86400000).toISOString().replace('T', ' ').slice(0, 19)),
+    crearOfertaMock(3, {
+      titulo: 'Vendedor/a de tienda',
+      ubicacion: 'Quillacollo',
+      modalidad: 'Tiempo completo',
+      tipoEmpleo: 'formal',
+      categoria: 'ventas',
+      pago: 'Bs. 2.500 al mes',
+      descripcion: 'Atiende a clientes, organiza productos y registra las ventas del día.'
+    }, new Date(ahora - 86400000).toISOString().replace('T', ' ').slice(0, 19))
+  ];
+  const postulacionesMock = [];
+
+  await context.route('**/api/**', async route => {
+    const request = route.request();
+    const ruta = new URL(request.url()).pathname;
+    const metodo = request.method();
+
+    if (ruta === '/api/perfil') {
+      return responderJson(route, 200, {
+        nombre: 'Usuario de prueba',
+        rol: 'empleador',
+        roles: ['trabajador', 'empleador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'Cochabamba',
+        genero: 'femenino',
+        edad: 25,
+        habilidades: 'Ventas',
+        experiencia: 'Dos años'
+      });
+    }
+    if (ruta === '/api/ofertas/mias' && metodo === 'GET') {
+      return responderJson(route, 200, ofertasMock);
+    }
+    if (ruta === '/api/ofertas' && metodo === 'GET') {
+      return responderJson(route, 200,
+        ofertasMock.filter(oferta => oferta.estado === 'active'));
+    }
+    if (ruta === '/api/ofertas' && metodo === 'POST') {
+      const datos = request.postDataJSON();
+      const oferta = crearOfertaMock(
+        Math.max(0, ...ofertasMock.map(item => item.id)) + 1,
+        datos,
+        new Date().toISOString().replace('T', ' ').slice(0, 19)
+      );
+      ofertasMock.unshift(oferta);
+      return responderJson(route, 201, oferta);
+    }
+    const cambiarOferta = /^\/api\/ofertas\/(\d+)\/estado$/.exec(ruta);
+    if (cambiarOferta && metodo === 'PATCH') {
+      const oferta = ofertasMock.find(item => item.id === Number(cambiarOferta[1]));
+      if (!oferta) return responderJson(route, 404, { error: 'Oferta no encontrada.' });
+      oferta.estado = request.postDataJSON().estado;
+      return responderJson(route, 200, oferta);
+    }
+    if (ruta === '/api/postulaciones/mias' && metodo === 'GET') {
+      return responderJson(route, 200, postulacionesMock.map(postulacion => ({
+        ...postulacion,
+        creadaEn: postulacion.creadaEn || new Date().toISOString(),
+        oferta: {
+          titulo: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.titulo,
+          ubicacion: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.ubicacion,
+          pago: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.pago,
+          empleador: 'Empleador de prueba'
+        }
+      })));
+    }
+    const postular = /^\/api\/ofertas\/(\d+)\/postulaciones$/.exec(ruta);
+    if (postular && metodo === 'POST') {
+      const ofertaId = Number(postular[1]);
+      const existente = postulacionesMock.find(item => item.ofertaId === ofertaId);
+      if (existente && existente.estado !== 'retirada') {
+        return responderJson(route, 409, { error: 'Ya te postulaste a esta oferta.' });
+      }
+      const postulacion = {
+        id: existente?.id || postulacionesMock.length + 1,
+        ofertaId,
+        trabajadorId: 100,
+        estado: 'recibida',
+        creadaEn: new Date().toISOString()
+      };
+      if (existente) Object.assign(existente, postulacion);
+      else postulacionesMock.push(postulacion);
+      return responderJson(route, 201, postulacion);
+    }
+    if (postular && metodo === 'GET') {
+      return responderJson(route, 200, postulacionesMock.map(item => ({
+        ...item,
+        trabajador: {
+          nombre: 'Trabajador de prueba',
+          ciudad: 'Cochabamba',
+          habilidades: 'Ventas',
+          experiencia: 'Dos años'
+        },
+        creadaEn: new Date().toISOString()
+      })));
+    }
+    const postulacionId = /^\/api\/postulaciones\/(\d+)$/.exec(ruta);
+    if (postulacionId && metodo === 'DELETE') {
+      const postulacion = postulacionesMock.find(item => item.id === Number(postulacionId[1]));
+      if (!postulacion) return responderJson(route, 404, { error: 'Postulación no encontrada.' });
+      postulacion.estado = 'retirada';
+      return responderJson(route, 200, postulacion);
+    }
+    const actualizarPostulacion = /^\/api\/postulaciones\/(\d+)\/estado$/.exec(ruta);
+    if (actualizarPostulacion && metodo === 'PATCH') {
+      const postulacion = postulacionesMock.find(item => item.id === Number(actualizarPostulacion[1]));
+      if (!postulacion) return responderJson(route, 404, { error: 'Postulación no encontrada.' });
+      postulacion.estado = request.postDataJSON().estado;
+      return responderJson(route, 200, postulacion);
+    }
+    return responderJson(route, 404, { error: 'Ruta no simulada.' });
   });
 });
 
@@ -121,9 +258,33 @@ async function publicarOferta(datos = {}) {
   return oferta;
 }
 
-// ---------------------------------------------------------------------
+function responderJson(route, status, datos) {
+  return route.fulfill({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(datos)
+  });
+}
+
+function crearOfertaMock(id, datos, creadaEn) {
+  return {
+    id,
+    empleadorId: 99,
+    titulo: datos.titulo,
+    ubicacion: datos.ubicacion,
+    modalidad: datos.modalidad,
+    tipoEmpleo: datos.tipoEmpleo,
+    categoria: datos.categoria,
+    pago: datos.pago,
+    descripcion: datos.descripcion,
+    estado: 'active',
+    creadaEn,
+    empleador: 'Empleador de prueba',
+    cantidadPostulaciones: 0
+  };
+}
+
 // 1. Carga de la página
-// ---------------------------------------------------------------------
 
 describe('Carga de la página', () => {
   test('carga sin errores y muestra el contenido principal', async () => {
@@ -310,9 +471,9 @@ describe('Carga de la página', () => {
   test('las ofertas aparecen por defecto ordenadas de la más reciente a la más antigua', async () => {
     await abrirPanel();
     assert.deepEqual(await titulosVisibles(), [
-      'Ayudante de cocina',
+      'Vendedor/a de tienda',
       'Diseñador/a para redes sociales',
-      'Vendedor/a de tienda'
+      'Ayudante de cocina'
     ]);
   });
 });
@@ -488,7 +649,7 @@ describe('Filtros y búsqueda', () => {
     assert.deepEqual(await titulosVisibles(), ['Vendedor/a de tienda']);
 
     await page.selectOption('#employer-status-filter', 'active');
-    assert.deepEqual(await titulosVisibles(), ['Ayudante de cocina', 'Diseñador/a para redes sociales']);
+    assert.deepEqual(await titulosVisibles(), ['Diseñador/a para redes sociales', 'Ayudante de cocina']);
 
     await page.selectOption('#employer-status-filter', 'all');
     assert.equal((await titulosVisibles()).length, 3);
@@ -557,7 +718,7 @@ describe('Filtros y búsqueda', () => {
     ]);
     await page.selectOption('#employer-sort', 'latest');
     assert.deepEqual(await titulosVisibles(), [
-      'Ayudante de cocina', 'Diseñador/a para redes sociales', 'Vendedor/a de tienda'
+      'Vendedor/a de tienda', 'Diseñador/a para redes sociales', 'Ayudante de cocina'
     ]);
   });
 
@@ -667,11 +828,14 @@ describe('Otros elementos interactivos', () => {
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   });
 
-  test('"Ver postulantes" marca la tarjeta como seleccionada', async () => {
+  test('"Ver postulantes" abre la lista asociada a la oferta', async () => {
     await abrirPanel();
     const card = tarjeta('Ayudante de cocina');
-    await card.locator('[data-action="applicants"]').click();
-    assert.match(await card.getAttribute('class'), /is-selected/);
+    await Promise.all([
+      page.waitForURL(/postulantesOferta\.html\?ofertaId=1$/),
+      card.locator('[data-action="applicants"]').click()
+    ]);
+    assert.match(await page.textContent('#offer-title'), /Ayudante de cocina/);
   });
 
   test('el botón "Volver arriba" no se muestra en escritorio', async () => {
@@ -699,6 +863,63 @@ describe('Otros elementos interactivos', () => {
     const respuesta = await page.request.get(baseUrl + href);
     assert.equal(respuesta.status(), 200);
     assert.equal(await page.getAttribute('.employer-side-heading a', 'href'), '#recent-posts-title');
+  });
+});
+
+describe('Gestión de postulaciones', () => {
+  test('el trabajador postula, consulta sus postulaciones y puede retirar una', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card h3');
+    await page.locator('.offer-card', { hasText: 'Ayudante de cocina' })
+      .locator('.offer-details-button').click();
+    await page.click('#apply-button');
+    await page.waitForFunction(() =>
+      document.getElementById('apply-button')?.textContent === 'Ya postulaste');
+
+    await page.goto(baseUrl + '/frontend/website/misPostulaciones.html');
+    await page.waitForSelector('.application-item');
+    assert.equal(
+      (await page.locator('.application-item h2').textContent()).trim(),
+      'Ayudante de cocina'
+    );
+    assert.equal(
+      (await page.locator('.application-status').textContent()).trim(),
+      'Recibida'
+    );
+
+    await page.click('.application-withdraw-button');
+    assert.equal(
+      (await page.locator('.application-status').textContent()).trim(),
+      'Retirada'
+    );
+    assert.equal(await page.locator('.application-withdraw-button').count(), 0);
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el empleador puede revisar y actualizar una postulación de su oferta', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card h3');
+    await page.locator('.offer-card', { hasText: 'Ayudante de cocina' })
+      .locator('.offer-details-button').click();
+    await page.click('#apply-button');
+    await page.waitForFunction(() =>
+      document.getElementById('apply-button')?.textContent === 'Ya postulaste');
+
+    await abrirPanel();
+    await Promise.all([
+      page.waitForURL(/postulantesOferta\.html\?ofertaId=1$/),
+      tarjeta('Ayudante de cocina').locator('[data-action="applicants"]').click()
+    ]);
+    await page.waitForSelector('.application-item');
+    assert.equal(
+      (await page.locator('.application-item h2').textContent()).trim(),
+      'Trabajador de prueba'
+    );
+
+    await page.selectOption('.application-item select', 'en_revision');
+    await page.click('.application-item button');
+    assert.match(await page.textContent('#applicants-message'), /Estado actualizado/);
+    assert.deepEqual(erroresConsola, []);
   });
 });
 

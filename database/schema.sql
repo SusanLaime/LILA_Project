@@ -62,3 +62,49 @@ CREATE TABLE IF NOT EXISTS perfiles_empleador (
     genero TEXT,
     edad INTEGER
 );
+
+-- Ofertas persistidas, propiedad de la cuenta empleadora que las publica.
+CREATE TABLE IF NOT EXISTS ofertas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    empleador_id INTEGER NOT NULL
+        REFERENCES usuarios(id) ON DELETE CASCADE,
+    titulo TEXT NOT NULL,
+    ubicacion TEXT NOT NULL,
+    modalidad TEXT NOT NULL,
+    tipo_empleo TEXT NOT NULL
+        CHECK (tipo_empleo IN ('formal', 'no-formal')),
+    categoria TEXT NOT NULL
+        CHECK (categoria IN ('gastronomia', 'marketing', 'eventos', 'ventas', 'otros')),
+    pago TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    estado TEXT NOT NULL DEFAULT 'active'
+        CHECK (estado IN ('active', 'paused')),
+    creada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_ofertas_estado_creada
+    ON ofertas (estado, creada_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_ofertas_empleador
+    ON ofertas (empleador_id, creada_en DESC);
+
+-- Una postulación por persona y oferta. "retirada" conserva el historial,
+-- pero permite postularse de nuevo mediante una nueva transición a "recibida".
+CREATE TABLE IF NOT EXISTS postulaciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    oferta_id INTEGER NOT NULL
+        REFERENCES ofertas(id) ON DELETE CASCADE,
+    trabajador_id INTEGER NOT NULL
+        REFERENCES usuarios(id) ON DELETE CASCADE,
+    estado TEXT NOT NULL DEFAULT 'recibida'
+        CHECK (estado IN ('recibida', 'en_revision', 'aceptada', 'rechazada', 'retirada')),
+    creada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (oferta_id, trabajador_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_postulaciones_trabajador
+    ON postulaciones (trabajador_id, creada_en DESC);
+
+CREATE INDEX IF NOT EXISTS idx_postulaciones_oferta
+    ON postulaciones (oferta_id, creada_en DESC);

@@ -151,6 +151,79 @@ Cada operación protegida que requiera un perfil (por ejemplo, publicar una ofer
 debe comprobar en el servidor que la cuenta tiene el rol necesario. No se debe confiar en un
 rol enviado solamente por el frontend.
 
+### `GET /api/ofertas`
+
+Devuelve las ofertas activas. No requiere sesión.
+Cada elemento incluye `id`, `titulo`, `ubicacion`, `modalidad`, `tipoEmpleo`, `categoria`,
+`pago`, `descripcion`, `estado`, `creadaEn` y el nombre público del empleador.
+
+### `POST /api/ofertas`
+
+Requiere sesión y perfil de empleador. Crea una oferta propiedad de la cuenta autenticada.
+
+**Envía:**
+```json
+{
+  "titulo": "Asistente de ventas",
+  "ubicacion": "Cochabamba",
+  "modalidad": "Tiempo completo",
+  "tipoEmpleo": "formal",
+  "categoria": "ventas",
+  "pago": "Bs. 2500 al mes",
+  "descripcion": "Atención al cliente y organización de productos."
+}
+```
+
+Devuelve `201` con la oferta creada. `GET /api/ofertas/mias` también incluye
+`cantidadPostulaciones`.
+
+### `GET /api/ofertas/mias`
+
+Requiere sesión y perfil de empleador. Devuelve las ofertas propias con
+`cantidadPostulaciones`.
+
+### `PATCH /api/ofertas/:id/estado`
+
+Requiere sesión y propiedad de la oferta. Recibe `{ "estado": "active" }` o
+`{ "estado": "paused" }`.
+
+### `POST /api/ofertas/:id/postulaciones`
+
+Requiere sesión, rol trabajador, perfil completo y oferta activa. El servidor obtiene el ID
+del trabajador desde la sesión; no acepta un ID de usuario desde el navegador.
+Para este flujo, perfil completo significa que el perfil de trabajador tiene ciudad,
+habilidades, experiencia, género y una edad válida. El CV no forma parte de este requisito.
+
+| Estado | Cuándo |
+|---|---|
+| `201` | Postulación creada |
+| `401` | Sin sesión |
+| `403` | La cuenta no tiene rol trabajador o intenta postularse a una oferta propia |
+| `404` | Oferta inexistente |
+| `409` | Perfil incompleto, oferta pausada o postulación duplicada |
+
+La respuesta contiene la postulación con estado `recibida`.
+
+### `GET /api/postulaciones/mias`
+
+Requiere sesión y rol trabajador. Lista las postulaciones propias y el estado actual.
+
+### `DELETE /api/postulaciones/:id`
+
+Requiere sesión y propiedad de la postulación. La marca como `retirada` para conservar el
+historial. Una postulación retirada se puede volver a enviar; se reactiva como `recibida`.
+
+### `GET /api/ofertas/:id/postulaciones`
+
+Requiere sesión y que la oferta pertenezca a la cuenta con rol empleador. Devuelve nombre y
+datos laborales básicos del trabajador, sin CI ni teléfono.
+
+### `PATCH /api/postulaciones/:id/estado`
+
+Requiere sesión y que la postulación corresponda a una oferta propia. El empleador puede
+usar `recibida`, `en_revision`, `aceptada` o `rechazada`. No puede modificar una postulación
+que el trabajador retiró.
+
 ---
 
 ## 2. Modelo de datos
@@ -181,6 +254,18 @@ dos perfiles.
 
 Al iniciar la aplicación, la migración convierte el rol y los datos de perfil existentes en
 filas de estas tablas. No elimina las columnas antiguas.
+
+### Tabla `ofertas`
+
+Cada oferta pertenece a `empleador_id`, referencia una cuenta existente y guarda título,
+ubicación, modalidad, tipo, categoría, pago, descripción, estado y fecha de creación. Los
+estados de oferta son `active` y `paused`.
+
+### Tabla `postulaciones`
+
+Relaciona una oferta con un trabajador mediante `oferta_id` y `trabajador_id`. La pareja es
+única. Los estados de gestión son `recibida`, `en_revision`, `aceptada` y `rechazada`;
+`retirada` se usa cuando el trabajador cancela su postulación.
 
 ---
 

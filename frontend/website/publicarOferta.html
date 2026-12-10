@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- Page where the employer fills in and publishes a new job offer; ofertas.js saves it in the browser for the demo. -->
-<!-- Página donde el empleador llena y publica una nueva oferta de trabajo; ofertas.js la guarda en el navegador para la demostración. -->
+<!-- Page where an employer submits a job offer to the backend. -->
+<!-- Página donde un empleador envía una oferta de trabajo al backend. -->
 <html lang="es">
 <head>
     <meta charset="utf-8" />
@@ -70,7 +70,10 @@
     <button class="back-to-top" type="button" aria-label="Volver arriba" title="Volver arriba">↑</button>
     <script type="module">
         import { initFooter, initHeader } from '../assets/js/components.js?v=5';
-        import { guardarOferta } from '../assets/js/ofertas.js';
+        import { pedirApi } from '../assets/js/api.js';
+        import { obtenerToken } from '../assets/js/sesion.js';
+        const token = obtenerToken();
+        if (!token) window.location.href = '/frontend/auth/login.html';
         await initHeader('', 'empleador');
         initFooter();
         const backToTop = document.querySelector('.back-to-top');
@@ -78,11 +81,26 @@
         backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
         const form = document.getElementById('offer-form');
         const message = document.getElementById('offer-message');
-        form.addEventListener('submit', event => {
+        form.addEventListener('submit', async event => {
             event.preventDefault();
-            const oferta = guardarOferta(Object.fromEntries(new FormData(form)));
-            if (!oferta) {
-                message.textContent = 'Completa todos los campos para publicar la oferta.';
+            if (!token) return;
+            const datos = Object.fromEntries(new FormData(form));
+            const resultado = await pedirApi('/api/ofertas', {
+                metodo: 'POST',
+                token,
+                cuerpo: {
+                    titulo: datos.title,
+                    ubicacion: datos.location,
+                    modalidad: datos.type,
+                    tipoEmpleo: datos.employmentType,
+                    categoria: datos.category,
+                    pago: datos.pay,
+                    descripcion: datos.description
+                }
+            });
+            if (!resultado.ok) {
+                message.textContent = resultado.datos?.error ||
+                    'No se pudo publicar la oferta. Inténtalo nuevamente.';
                 return;
             }
             message.textContent = 'Oferta publicada. Redirigiendo a tu panel...';

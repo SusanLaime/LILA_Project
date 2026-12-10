@@ -61,9 +61,15 @@ test('canonical website pages and their assets are served', async () => {
     '/frontend/website/homeTrabajador.html',
     '/frontend/website/homeEmpleador.html',
     '/frontend/website/publicarOferta.html',
+    '/frontend/website/misPostulaciones.html',
+    '/frontend/website/postulantesOferta.html',
     '/frontend/website/perfil.html',
     '/frontend/assets/css/base/reset.css',
+    '/frontend/assets/css/pages/postulaciones.css',
     '/frontend/assets/js/components.js',
+    '/frontend/assets/js/paginaEmpleador.js',
+    '/frontend/assets/js/paginaMisPostulaciones.js',
+    '/frontend/assets/js/paginaPostulantesOferta.js',
     '/frontend/assets/js/perfil.js'
   ]) {
     const response = await fetch(`${baseUrl}${path}`);

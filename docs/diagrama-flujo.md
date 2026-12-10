@@ -1,6 +1,6 @@
 # Diagrama de flujo de LILA
 
-Flujo implementado de registro, inicio de sesión y gestión del perfil.
+Flujo implementado de registro, inicio de sesión, perfiles, ofertas y postulaciones.
 
 ```mermaid
 flowchart TD
@@ -13,6 +13,12 @@ flowchart TD
         R1 --> R2["ClienteApi / pedirApi<br/>Facade"]
         L1 --> L2["ClienteApi / pedirApi<br/>Facade"]
         P1 --> P2["ClienteApi añade token Bearer<br/>Facade"]
+        B -->|Buscar ofertas| OF1["Página de ofertas del trabajador"]
+        B -->|Publicar y administrar ofertas| OFE1["Panel del empleador"]
+        B -->|Revisar solicitudes| AP1["Mis postulaciones / postulantes"]
+        OF1 --> OF2["GET ofertas y POST postulación"]
+        OFE1 --> OF2
+        AP1 --> AP2["GET propias, DELETE retiro<br/>PATCH estado"]
     end
 
     subgraph Backend
@@ -60,15 +66,22 @@ flowchart TD
         DB --> P15
         P15 --> P16[JSON de respuesta]
 
+        OF2 --> OF3["OfertasController / PostulacionesController"]
+        OF3 --> OF4["ServicioOfertas / ServicioPostulaciones"]
+        OF4 --> OF5{Validar rol, perfil completo,<br/>estado y propiedad}
+        OF5 --> OF6["RepositorioOfertasSqlite /<br/>RepositorioPostulacionesSqlite"]
+        OF6 --> DB
+        OF5 -->|Error| OF7[Respuesta 4xx]
+        OF6 --> OF8[JSON de respuesta]
+
         W -. "inyecta dependencias" .-> R5
         W -. "inyecta dependencias" .-> P8
         W -. "inyecta dependencias" .-> P4
+        W -. "inyecta dependencias" .-> OF4
     end
 
     P16 --> P17[Frontend muestra o refresca el perfil]
 
 ```
 
-> Las ofertas no están incluidas: actualmente se guardan en `localStorage` y no pasan por la API ni por SQLite.
->
 > Las flechas punteadas indican inyección/configuración de dependencias; no representan una petición del usuario.

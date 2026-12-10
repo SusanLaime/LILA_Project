@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Consulta y administra las postulaciones a tu oferta." />
+    <link rel="stylesheet" href="../assets/css/base/reset.css" />
+    <link rel="stylesheet" href="../assets/css/base/typography.css" />
+    <link rel="stylesheet" href="../assets/css/pages/home.css" />
+    <link rel="stylesheet" href="../assets/css/pages/home-roles.css" />
+    <link rel="stylesheet" href="../assets/css/pages/postulaciones.css" />
+    <link rel="stylesheet" href="../assets/css/components/header.css" />
+    <title>LILA — Postulantes</title>
+</head>
+<body>
+    <main class="role-home applications-page">
+        <div id="header-placeholder"></div>
+        <section class="role-content" aria-labelledby="offer-title">
+            <header class="applications-heading">
+                <span class="home-eyebrow">Mis ofertas</span>
+                <h1 id="offer-title">Postulantes de la oferta</h1>
+                <p>Revisa los perfiles y actualiza el estado de cada postulación.</p>
+                <a class="home-primary-button" href="/frontend/website/homeEmpleador.html">Volver a mis ofertas</a>
+            </header>
+            <p class="applications-message" id="applicants-message" role="status" aria-live="polite"></p>
+            <p class="applications-empty" id="applicants-empty" hidden>
+                Esta oferta todavía no tiene postulantes.
+            </p>
+            <ul class="applications-list" id="applicants-list"></ul>
+        </section>
+        <div id="footer-placeholder"></div>
+    </main>
+    <script type="module" src="../assets/js/paginaPostulantesOferta.js"></script>
+</body>
+</html>

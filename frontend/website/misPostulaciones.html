@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Consulta y administra tus postulaciones de trabajo." />
+    <link rel="stylesheet" href="../assets/css/base/reset.css" />
+    <link rel="stylesheet" href="../assets/css/base/typography.css" />
+    <link rel="stylesheet" href="../assets/css/pages/home.css" />
+    <link rel="stylesheet" href="../assets/css/pages/home-roles.css" />
+    <link rel="stylesheet" href="../assets/css/pages/postulaciones.css" />
+    <link rel="stylesheet" href="../assets/css/components/header.css" />
+    <title>LILA — Mis postulaciones</title>
+</head>
+<body>
+    <main class="role-home applications-page">
+        <div id="header-placeholder"></div>
+        <section class="role-content" aria-labelledby="applications-title">
+            <header class="applications-heading">
+                <span class="home-eyebrow">Tu búsqueda laboral</span>
+                <h1 id="applications-title">Mis postulaciones</h1>
+                <p>Revisa el estado de tus solicitudes y retira una si ya no deseas continuar.</p>
+                <a class="home-primary-button" href="/frontend/website/homeTrabajador.html">Ver ofertas</a>
+            </header>
+            <p class="applications-message" id="applications-message" role="status" aria-live="polite"></p>
+            <p class="applications-empty" id="applications-empty" hidden>
+                Todavía no tienes postulaciones. Explora las ofertas disponibles para comenzar.
+            </p>
+            <ul class="applications-list" id="applications-list"></ul>
+        </section>
+        <div id="footer-placeholder"></div>
+    </main>
+    <script type="module" src="../assets/js/paginaMisPostulaciones.js"></script>
+</body>
+</html>
