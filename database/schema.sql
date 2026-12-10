@@ -51,7 +51,12 @@ CREATE TABLE IF NOT EXISTS perfiles_trabajador (
     habilidades TEXT,
     experiencia TEXT,
     genero TEXT,
-    edad INTEGER
+    edad INTEGER,
+    cv_nombre TEXT,
+    cv_ruta TEXT,
+    cv_tipo TEXT,
+    cv_tamano INTEGER,
+    cv_actualizado_en TEXT
 );
 
 -- Perfil de empleador: una fila por usuario que tiene el rol empleador.

@@ -65,6 +65,28 @@ if (!nombresColumnas.has('edad')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN edad INTEGER');
 }
 
+// Migración de las columnas del CV en perfiles de trabajador.
+const columnasTrabajador = db.prepare(
+  'PRAGMA table_info(perfiles_trabajador)'
+).all();
+const nombresTrabajador = new Set(
+  columnasTrabajador.map(columna => columna.name)
+);
+
+const columnasCv = [
+  ['cv_nombre', 'TEXT'],
+  ['cv_ruta', 'TEXT'],
+  ['cv_tipo', 'TEXT'],
+  ['cv_tamano', 'INTEGER'],
+  ['cv_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasCv) {
+  if (!nombresTrabajador.has(nombre)) {
+    db.exec(`ALTER TABLE perfiles_trabajador ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
 if (!nombresColumnas.has('correo')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
 }

@@ -45,6 +45,7 @@ export class ServicioPerfil {
       experiencia: rolActivo === 'trabajador' ? trabajador?.experiencia ?? null : null,
       genero: perfilActivo?.genero ?? null,
       edad: perfilActivo?.edad ?? null,
+      cv: rolActivo === 'trabajador' ? trabajador?.cv ?? null : null,
       perfiles: { trabajador, empleador }
     };
   }
@@ -92,5 +93,37 @@ export class ServicioPerfil {
     }
     this.#usuarios.guardar(usuario);
     return this.ver(usuarioId, rol);
+  }
+
+  guardarCv(usuarioId, datos) {
+    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    if (!usuario || !usuario.tieneRol('trabajador')) {
+      throw errorDeNegocio('Solo los perfiles trabajador pueden subir un CV.', 403);
+    }
+
+    return this.#usuarios.guardarCv(usuarioId, datos);
+  }
+
+  obtenerCv(usuarioId) {
+    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    if (!usuario || !usuario.tieneRol('trabajador')) {
+      throw errorDeNegocio('Solo los perfiles trabajador pueden consultar el CV.', 403);
+    }
+
+    const cv = this.#usuarios.obtenerCv(usuarioId);
+    if (!cv?.cv_ruta) {
+      throw errorDeNegocio('No tienes un CV cargado.', 404);
+    }
+
+    return cv;
+  }
+
+  eliminarCv(usuarioId) {
+    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    if (!usuario || !usuario.tieneRol('trabajador')) {
+      throw errorDeNegocio('Solo los perfiles trabajador pueden eliminar el CV.', 403);
+    }
+
+    return this.#usuarios.eliminarCv(usuarioId);
   }
 }

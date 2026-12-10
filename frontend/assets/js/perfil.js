@@ -34,6 +34,11 @@ export class PaginaPerfil extends Pagina {
     #contador;
     #btnGuardar;
     #btnCancelar;
+    #cvPdf;
+    #cvArchivo;
+    #btnSubirCv;
+    #btnVerCv;
+    #btnEliminarCv;
 
     // Estado de la página
     #listaHabilidades = [];
@@ -60,6 +65,7 @@ export class PaginaPerfil extends Pagina {
         this.#activarContador();
         this.#activarHabilidades();
         this.#activarGuardarYCancelar();
+        this.#activarCv();
         this.#activarMenuMovil();
         this.#cargarPerfil();
     }
@@ -88,6 +94,11 @@ export class PaginaPerfil extends Pagina {
         this.#contador = document.getElementById('contador-experiencia');
         this.#btnGuardar = document.getElementById('btn-guardar-perfil');
         this.#btnCancelar = document.getElementById('btn-cancelar-perfil');
+        this.#cvPdf = document.getElementById('cv-pdf');
+        this.#cvArchivo = document.getElementById('cv-archivo');
+        this.#btnSubirCv = document.getElementById('btn-subir-cv');
+        this.#btnVerCv = document.getElementById('btn-ver-cv');
+        this.#btnEliminarCv = document.getElementById('btn-eliminar-cv');
     }
 
     // ======================================================
@@ -447,6 +458,8 @@ export class PaginaPerfil extends Pagina {
                 elemento.hidden = esEmpleador;
             });
 
+        this.#mostrarCv(perfil.cv);
+
         // Funciones existentes del proyecto
         initHeader(estado, rol);
         this.#actualizarProgreso(perfil);
@@ -480,6 +493,140 @@ export class PaginaPerfil extends Pagina {
         }
 
         this.#mostrarPerfil(resultado.datos);
+    }
+
+    // ======================================================
+    // CURRICULUM VITAE EN PDF
+    // ======================================================
+
+    #mostrarCv(cv) {
+        const tieneCv = Boolean(cv?.ruta);
+
+        if (this.#cvArchivo) {
+            this.#cvArchivo.textContent = tieneCv
+                ? cv.nombre
+                : 'No tienes un CV cargado.';
+        }
+
+        this.#btnVerCv?.toggleAttribute('hidden', !tieneCv);
+        this.#btnEliminarCv?.toggleAttribute('hidden', !tieneCv);
+        this.#cvPdf.value = '';
+    }
+
+    #activarCv() {
+        this.#btnSubirCv?.addEventListener('click', () => this.#subirCv());
+        this.#btnVerCv?.addEventListener('click', () => this.#verCv());
+        this.#btnEliminarCv?.addEventListener('click', () => this.#eliminarCv());
+    }
+
+    async #subirCv() {
+        const archivo = this.#cvPdf?.files?.[0];
+        if (!archivo) {
+            this.mostrarMensaje('Selecciona un archivo PDF.', 'error');
+            return;
+        }
+        if (archivo.type !== 'application/pdf' && !archivo.name.toLowerCase().endsWith('.pdf')) {
+            this.mostrarMensaje('Solo se permiten archivos PDF.', 'error');
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.mostrarMensaje('El CV no puede superar 5 MB.', 'error');
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('cv', archivo);
+
+        this.#btnSubirCv.disabled = true;
+        this.mostrarMensaje('Subiendo CV...');
+
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.mostrarMensaje(datos.error || 'No se pudo subir el CV.', 'error');
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.cv = datos.cv;
+            }
+            this.#mostrarCv(datos.cv);
+            this.mostrarMensaje('CV subido correctamente.', 'exito');
+        } catch (error) {
+            console.error('Error al subir CV:', error);
+            this.mostrarMensaje('Ocurrió un problema al subir el CV.', 'error');
+        } finally {
+            this.#btnSubirCv.disabled = false;
+        }
+    }
+
+    async #verCv() {
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+
+            if (!respuesta.ok) {
+                const datos = await respuesta.json();
+                this.mostrarMensaje(datos.error || 'No se pudo abrir el CV.', 'error');
+                return;
+            }
+
+            const blob = await respuesta.blob();
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank', 'noopener');
+            window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        } catch (error) {
+            console.error('Error al abrir CV:', error);
+            this.mostrarMensaje('No se pudo abrir el CV.', 'error');
+        }
+    }
+
+    async #eliminarCv() {
+        if (!window.confirm('¿Deseas eliminar el CV cargado?')) {
+            return;
+        }
+
+        this.#btnEliminarCv.disabled = true;
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            const datos = await respuesta.json();
+
+            if (!respuesta.ok) {
+                this.mostrarMensaje(datos.error || 'No se pudo eliminar el CV.', 'error');
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.cv = null;
+            }
+            this.#mostrarCv(null);
+            this.mostrarMensaje('CV eliminado correctamente.', 'exito');
+        } catch (error) {
+            console.error('Error al eliminar CV:', error);
+            this.mostrarMensaje('No se pudo eliminar el CV.', 'error');
+        } finally {
+            this.#btnEliminarCv.disabled = false;
+        }
     }
 
     // ======================================================

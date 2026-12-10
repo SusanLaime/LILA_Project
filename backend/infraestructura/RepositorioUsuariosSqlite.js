@@ -104,7 +104,8 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
 
     if (roles.includes('trabajador')) {
       const datos = this.#db.prepare(`
-        SELECT ciudad, habilidades, experiencia, genero, edad
+        SELECT ciudad, habilidades, experiencia, genero, edad,
+               cv_nombre, cv_ruta, cv_tipo, cv_tamano, cv_actualizado_en
         FROM perfiles_trabajador
         WHERE usuario_id = ?
       `).get(fila.id);
@@ -181,5 +182,54 @@ export class RepositorioUsuariosSqlite extends RepositorioUsuarios {
         `).run(perfil.ciudad, perfil.genero, perfil.edad, usuario.id);
       }
     }
+  }
+
+  guardarCv(usuarioId, datos) {
+    this.#db.prepare(
+      'INSERT OR IGNORE INTO perfiles_trabajador (usuario_id) VALUES (?)'
+    ).run(usuarioId);
+
+    const anterior = this.#db.prepare(`
+      SELECT cv_nombre, cv_ruta
+      FROM perfiles_trabajador
+      WHERE usuario_id = ?
+    `).get(usuarioId);
+
+    this.#db.prepare(`
+      UPDATE perfiles_trabajador
+      SET cv_nombre = ?, cv_ruta = ?, cv_tipo = ?,
+          cv_tamano = ?, cv_actualizado_en = ?
+      WHERE usuario_id = ?
+    `).run(
+      datos.nombre,
+      datos.ruta,
+      datos.tipo,
+      datos.tamano,
+      datos.actualizado_en,
+      usuarioId
+    );
+
+    return anterior;
+  }
+
+  obtenerCv(usuarioId) {
+    return this.#db.prepare(`
+      SELECT cv_nombre, cv_ruta, cv_tipo, cv_tamano, cv_actualizado_en
+      FROM perfiles_trabajador
+      WHERE usuario_id = ?
+    `).get(usuarioId) ?? null;
+  }
+
+  eliminarCv(usuarioId) {
+    const anterior = this.obtenerCv(usuarioId);
+
+    this.#db.prepare(`
+      UPDATE perfiles_trabajador
+      SET cv_nombre = NULL, cv_ruta = NULL, cv_tipo = NULL,
+          cv_tamano = NULL, cv_actualizado_en = NULL
+      WHERE usuario_id = ?
+    `).run(usuarioId);
+
+    return anterior;
   }
 }

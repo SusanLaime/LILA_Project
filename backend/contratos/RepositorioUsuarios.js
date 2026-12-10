@@ -17,4 +17,9 @@ export class RepositorioUsuarios {
   // Sin id: crea el usuario (INSERT). Con id: guarda sus perfiles y roles nuevos.
   // Si el CI o el teléfono se repiten, lanza un error con { codigo: 'DUPLICADO' }.
   guardar(usuario) { throw new Error('No implementado'); }
+
+  // Guarda o elimina los datos de ruta del CV de un perfil trabajador.
+  guardarCv(usuarioId, datos) { throw new Error('No implementado'); }
+  obtenerCv(usuarioId) { throw new Error('No implementado'); }
+  eliminarCv(usuarioId) { throw new Error('No implementado'); }
 }

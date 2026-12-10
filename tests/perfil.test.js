@@ -253,3 +253,40 @@ test('una cuenta con ambos roles mantiene separados sus perfiles', async () => {
   assert.equal(empleador.body.ciudad, 'Sucre');
   assert.equal(empleador.body.habilidades, null);
 });
+
+test('el perfil trabajador puede subir, consultar y eliminar un CV PDF', async () => {
+  const formData = new FormData();
+  formData.append(
+    'cv',
+    new Blob(['%PDF-1.4\nPrueba de CV'], { type: 'application/pdf' }),
+    'curriculum.pdf'
+  );
+
+  const subida = await fetch(`${url}/cv`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData
+  });
+  const cuerpoSubida = await subida.json();
+  assert.equal(subida.status, 200, cuerpoSubida.error);
+  assert.equal(cuerpoSubida.cv.tipo, 'application/pdf');
+  assert.match(cuerpoSubida.cv.ruta, /^uploads\/curriculums\/cv-/);
+
+  const perfil = await pedirPerfil();
+  assert.equal(perfil.body.cv?.nombre, 'curriculum.pdf');
+
+  const descarga = await fetch(`${url}/cv`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  assert.equal(descarga.status, 200);
+  assert.equal(descarga.headers.get('content-type'), 'application/pdf');
+
+  const eliminacion = await fetch(`${url}/cv`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  assert.equal(eliminacion.status, 200);
+
+  const perfilSinCv = await pedirPerfil();
+  assert.equal(perfilSinCv.body.cv, null);
+});

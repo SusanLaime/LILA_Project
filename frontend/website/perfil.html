@@ -594,6 +594,45 @@
                                             / 1000
                                         </div>
                                     </div>
+                                        <!-- CURRICULUM VITAE PDF -->
+                                        <div class="perfil-campo lp-cv solo-trabajador">
+                                            <label for="cv-pdf">
+                                                <span class="lp-campo-etiqueta">
+                                                    <svg viewBox="0 0 24 24"
+                                                         aria-hidden="true">
+                                                        <path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/>
+                                                        <path d="M14 2v6h6M8 12h8M8 16h5"/>
+                                                    </svg>
+                                                    Currículum vitae
+                                                </span>
+                                            </label>
+                                            <input
+                                                type="file"
+                                                id="cv-pdf"
+                                                name="cv"
+                                                accept="application/pdf,.pdf"
+                                            >
+                                            <small class="lp-campo-nota">
+                                                Solo PDF. Tamaño máximo: 5 MB.
+                                            </small>
+                                            <div class="lp-cv-acciones" id="cv-acciones">
+                                                <span id="cv-archivo">No tienes un CV cargado.</span>
+                                                <button type="button" id="btn-subir-cv" class="lp-cv-boton">
+                                                    Subir CV
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    id="btn-ver-cv"
+                                                    class="lp-cv-boton lp-cv-ver"
+                                                    hidden
+                                                >
+                                                    Ver CV
+                                                </button>
+                                                <button type="button" id="btn-eliminar-cv" class="lp-cv-boton lp-cv-eliminar" hidden>
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        </div>
                                     <!-- BOTONES -->
                                     <div class="lp-datos-acciones">
                                         <button
