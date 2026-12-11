@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Perfil profesional de una persona en LILA.">
+    <link rel="stylesheet" href="../assets/css/base/reset.css">
+    <link rel="stylesheet" href="../assets/css/base/typography.css">
+    <link rel="stylesheet" href="../assets/css/pages/home.css">
+    <link rel="stylesheet" href="../assets/css/components/header.css">
+    <link rel="stylesheet" href="../assets/css/pages/perfil-publico.css">
+    <title>Perfil profesional — LILA</title>
+</head>
+<body>
+    <main class="role-home public-profile-page">
+        <div id="header-placeholder"></div>
+        <section class="public-profile-content" aria-labelledby="public-profile-name">
+            <p id="public-profile-message" class="public-profile-message" role="status" aria-live="polite">
+                Cargando perfil...
+            </p>
+            <article id="public-profile" class="public-profile" hidden>
+                <section class="public-profile-hero">
+                    <div class="public-profile-cover"></div>
+                    <div class="public-profile-summary">
+                        <div class="public-profile-avatar" aria-hidden="true">
+                            <span id="public-profile-initial">?</span>
+                            <img id="public-profile-photo" alt="" hidden>
+                        </div>
+                        <div class="public-profile-identity">
+                            <div class="public-profile-name-row">
+                                <h1 id="public-profile-name">Perfil profesional</h1>
+                                <span id="public-profile-verified" class="public-profile-verified" hidden>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <path d="m7 12 3.2 3.2L17.5 8"></path>
+                                    </svg>
+                                    Verificado
+                                </span>
+                            </div>
+                            <p id="public-profile-profession" class="public-profile-profession"></p>
+                            <div class="public-profile-meta">
+                                <span id="public-profile-age"></span>
+                                <span id="public-profile-city"></span>
+                            </div>
+                        </div>
+                        <div class="public-profile-actions">
+                            <button id="public-profile-cv" class="public-profile-cv" type="button" hidden>
+                                Descargar CV
+                            </button>
+                            <span id="public-profile-no-cv" class="public-profile-no-cv" hidden>
+                                CV no disponible
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="public-profile-details">
+                    <section class="public-profile-card" aria-labelledby="public-profile-about-title">
+                        <p class="public-profile-eyebrow">Presentación</p>
+                        <h2 id="public-profile-about-title">Sobre mí</h2>
+                        <p id="public-profile-about" class="public-profile-about"></p>
+                    </section>
+                    <section class="public-profile-card" aria-labelledby="public-profile-skills-title">
+                        <p class="public-profile-eyebrow">Experiencia y fortalezas</p>
+                        <h2 id="public-profile-skills-title">Habilidades</h2>
+                        <ul id="public-profile-skills" class="public-profile-skills"></ul>
+                        <p id="public-profile-no-skills" class="public-profile-empty" hidden>
+                            Aún no agregó habilidades.
+                        </p>
+                    </section>
+                </div>
+                <section id="resenas" class="public-profile-card public-profile-reviews"
+                    aria-labelledby="public-profile-reviews-title">
+                    <p class="public-profile-eyebrow">Experiencias</p>
+                    <h2 id="public-profile-reviews-title">Calificaciones y reseñas</h2>
+                    <div class="public-profile-rating">
+                        <span id="public-profile-rating-average" aria-live="polite">—</span>
+                        <span id="public-profile-rating-stars" class="public-profile-stars"
+                            aria-hidden="true"></span>
+                        <span id="public-profile-rating-count">Todavía no hay reseñas.</span>
+                    </div>
+                    <p id="public-profile-reviews-message"
+                        class="public-profile-empty public-profile-reviews-message"
+                        role="status" aria-live="polite"></p>
+                    <div id="public-profile-reviews-list" class="public-profile-reviews-list"></div>
+                    <form id="public-profile-review-form" class="public-profile-review-form" hidden>
+                        <h3 id="public-profile-review-form-title">Deja una reseña</h3>
+                        <label for="public-profile-review-rating">Calificación</label>
+                        <select id="public-profile-review-rating" name="calificacion" required>
+                            <option value="">Selecciona de 1 a 5 estrellas</option>
+                            <option value="5">5 estrellas — Excelente</option>
+                            <option value="4">4 estrellas — Muy bueno</option>
+                            <option value="3">3 estrellas — Bueno</option>
+                            <option value="2">2 estrellas — Regular</option>
+                            <option value="1">1 estrella — Malo</option>
+                        </select>
+                        <label for="public-profile-review-comment">
+                            ¿Qué trabajo realizaron o cómo fue tu experiencia?
+                        </label>
+                        <textarea id="public-profile-review-comment" name="comentario"
+                            maxlength="1000" required></textarea>
+                        <button id="public-profile-review-submit" type="submit">
+                            Publicar reseña
+                        </button>
+                    </form>
+                </section>
+                <p class="public-profile-privacy">
+                    Este perfil es visible para usuarios con sesión iniciada en LILA.
+                </p>
+            </article>
+        </section>
+        <div id="footer-placeholder"></div>
+    </main>
+    <script type="module" src="../assets/js/perfilPublico.js"></script>
+</body>
+</html>

@@ -384,6 +384,201 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('#enlace-inicio').isVisible(), true);
   });
 
+  test('trabajador y empleador pueden abrir su perfil público desde el panel', async () => {
+    let rolActivo = 'trabajador';
+    const crearPerfil = rol => ({
+      id: 55,
+      nombre: 'Perfil de prueba',
+      rol,
+      roles: [rol],
+      estado_verificacion: 'no_verificado',
+      ciudad: 'La Paz',
+      genero: 'otro',
+      edad: 30,
+      profesion: rol === 'trabajador' ? 'Electricista' : null,
+      habilidades: rol === 'trabajador' ? 'Instalaciones' : null,
+      experiencia: rol === 'trabajador' ? 'Experiencia técnica.' : null,
+      disponibilidad: null,
+      cv: null,
+      fotoPerfil: null
+    });
+
+    await page.route('**/api/perfil*', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/api/perfil') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearPerfil(rolActivo))
+        });
+      }
+      if (pathname === '/api/perfil/publico/55') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearPerfil(rolActivo))
+        });
+      }
+      return route.fallback();
+    });
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(crearPerfil(rolActivo))
+      })
+    );
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55/resenas',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          promedio: 0,
+          cantidad: 0,
+          resenas: [],
+          miResena: null,
+          esPropio: true,
+          puedeResenar: false
+        })
+      })
+    );
+
+    for (const rol of ['trabajador', 'empleador']) {
+      rolActivo = rol;
+      await page.goto(baseUrl + RUTA_PERFIL);
+      await page.evaluate(valor => {
+        localStorage.setItem('lila_rol_activo', valor);
+      }, rol);
+      await page.reload();
+      await page.waitForSelector('#btn-ver-perfil-publico:not([hidden])');
+      assert.equal(
+        await page.getAttribute('#btn-ver-perfil-publico', 'href'),
+        `/frontend/website/perfilPublico.html?id=55&rol=${rol}`
+      );
+      assert.equal(
+        await page.getAttribute('#enlace-calificaciones', 'href'),
+        `/frontend/website/perfilPublico.html?id=55&rol=${rol}#resenas`
+      );
+
+      await Promise.all([
+        page.waitForURL(new RegExp(`perfilPublico\\.html\\?id=55&rol=${rol}$`)),
+        page.click('#btn-ver-perfil-publico')
+      ]);
+      await page.waitForFunction(() =>
+        document.getElementById('public-profile') &&
+        !document.getElementById('public-profile').hidden
+      );
+      assert.equal(
+        await page.locator('#public-profile-name').textContent(),
+        'Perfil de prueba'
+      );
+      assert.equal(
+        await page.locator('#public-profile-profession').textContent(),
+        rol === 'trabajador' ? 'Electricista' : 'Perfil de empleador'
+      );
+    }
+
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el perfil público permite publicar y editar una reseña', async () => {
+    let miResena = null;
+    const crearRespuesta = () => {
+      const resenas = miResena ? [{
+        id: 1,
+        autorNombre: 'Persona verificada',
+        autorVerificado: true,
+        calificacion: miResena.calificacion,
+        comentario: miResena.comentario,
+        creadaEn: '2025-01-15T12:00:00.000Z'
+      }] : [];
+      return {
+        promedio: miResena?.calificacion || 0,
+        cantidad: resenas.length,
+        resenas,
+        miResena,
+        esPropio: false,
+        puedeResenar: true
+      };
+    };
+
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 55,
+          nombre: 'Perfil de prueba',
+          rol: 'trabajador',
+          estado_verificacion: 'verificado',
+          profesion: 'Electricista',
+          ciudad: 'La Paz',
+          edad: 30,
+          habilidades: 'Instalaciones',
+          sobreMi: 'Experiencia técnica.',
+          fotoPerfil: null,
+          cv: null
+        })
+      })
+    );
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55/resenas',
+      async route => {
+        if (route.request().method() === 'PUT') {
+          miResena = route.request().postDataJSON();
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearRespuesta())
+        });
+      }
+    );
+
+    await page.goto(
+      `${baseUrl}/frontend/website/perfilPublico.html?id=55`
+    );
+    await page.waitForSelector('#public-profile-review-form:not([hidden])');
+    assert.equal(
+      await page.locator('#public-profile-rating-count').textContent(),
+      '0 reseñas'
+    );
+
+    await page.selectOption('#public-profile-review-rating', '5');
+    await page.fill(
+      '#public-profile-review-comment',
+      'Realizamos una instalación y la experiencia fue excelente.'
+    );
+    await page.click('#public-profile-review-submit');
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile-rating-count').textContent ===
+        '1 reseña'
+    );
+    assert.equal(
+      await page.locator('#public-profile-review-form-title').textContent(),
+      'Edita tu reseña'
+    );
+
+    await page.selectOption('#public-profile-review-rating', '4');
+    await page.fill(
+      '#public-profile-review-comment',
+      'Actualizo: buen trabajo y comunicación clara.'
+    );
+    await page.click('#public-profile-review-submit');
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile-rating-average').textContent ===
+        '4.0 / 5'
+    );
+    assert.equal(
+      await page.locator('.public-profile-review-comment').textContent(),
+      'Actualizo: buen trabajo y comunicación clara.'
+    );
+    assert.deepEqual(erroresConsola, []);
+  });
+
   test('el menú Postulaciones del trabajador muestra sus ofertas y estado', async () => {
     await page.addInitScript(() => {
       localStorage.setItem('lila_rol_activo', 'trabajador');
@@ -477,6 +672,7 @@ describe('Carga de la página', () => {
       elemento.closest('.perfil-campo').getBoundingClientRect().top
     );
     assert.equal(Math.round(disponibilidadY), Math.round(edadY));
+    await page.fill('#profesion', 'Asesora de ventas');
     await page.selectOption('#disponibilidad', 'Por proyecto');
     assert.equal(await page.isEnabled('#disponibilidad'), true);
     await page.click('#btn-guardar-perfil');
@@ -486,6 +682,7 @@ describe('Carga de la página', () => {
     });
 
     assert.equal(datosGuardados.disponibilidad, 'Por proyecto');
+    assert.equal(datosGuardados.profesion, 'Asesora de ventas');
   });
 
   test('el perfil permite subir y eliminar una foto personalizada', async () => {
@@ -1217,6 +1414,101 @@ describe('Gestión de postulaciones', () => {
     await page.selectOption('.application-item select', 'en_revision');
     await page.click('.application-item button');
     assert.match(await page.textContent('#applicants-message'), /Estado actualizado/);
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el empleador abre el perfil profesional y descarga su CV desde postulantes', async () => {
+    await page.route('**/api/ofertas/1/postulaciones', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        id: 12,
+        ofertaId: 1,
+        trabajadorId: 100,
+        estado: 'recibida',
+        creadaEn: new Date().toISOString(),
+        trabajador: {
+          nombre: 'Ana Trabajadora',
+          telefono: '70000001',
+          correo: 'ana@example.com',
+          ciudad: 'La Paz',
+          habilidades: 'Ventas, Atención al cliente',
+          experiencia: 'Experiencia en atención al cliente.'
+        }
+      }])
+    }));
+    await page.route('**/api/perfil/publico/100', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 100,
+        nombre: 'Ana Trabajadora',
+        estado_verificacion: 'verificado',
+        profesion: 'Asesora de ventas',
+        ciudad: 'La Paz',
+        edad: 25,
+        habilidades: 'Ventas, Atención al cliente',
+        sobreMi: 'Experiencia en atención al cliente.',
+        fotoPerfil: { tipo: 'image/png' },
+        cv: { nombre: 'ana-cv.pdf' }
+      })
+    }));
+    await page.route('**/api/perfil/publico/100/foto', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+          'base64'
+        )
+      }));
+    await page.route('**/api/perfil/publico/100/cv', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        body: Buffer.from('%PDF-1.4\nCV de prueba')
+      }));
+    await page.route('**/api/perfil/publico/100/resenas', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          promedio: 0,
+          cantidad: 0,
+          resenas: [],
+          miResena: null,
+          esPropio: false,
+          puedeResenar: false
+        })
+      }));
+
+    await page.goto(
+      `${baseUrl}/frontend/website/postulantesOferta.html?ofertaId=1`
+    );
+    await page.waitForSelector('.application-profile-link');
+    await Promise.all([
+      page.waitForURL(/perfilPublico\.html\?id=100$/),
+      page.click('.application-profile-link')
+    ]);
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile') &&
+      !document.getElementById('public-profile').hidden
+    );
+
+    assert.equal(
+      await page.locator('#public-profile-name').textContent(),
+      'Ana Trabajadora'
+    );
+    assert.equal(await page.locator('#public-profile-verified').isVisible(), true);
+    assert.equal(await page.locator('#public-profile-photo').isVisible(), true);
+    assert.match(
+      await page.locator('#public-profile-about').textContent(),
+      /atención al cliente/i
+    );
+
+    const descarga = page.waitForEvent('download');
+    await page.click('#public-profile-cv');
+    assert.equal((await descarga).suggestedFilename(), 'ana-cv.pdf');
     assert.deepEqual(erroresConsola, []);
   });
 });

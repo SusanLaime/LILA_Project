@@ -15,14 +15,17 @@ import { HasheadorBcrypt } from './infraestructura/HasheadorBcrypt.js';
 import { TokensJwt } from './infraestructura/TokensJwt.js';
 import { ServicioAuth } from './servicios/ServicioAuth.js';
 import { ServicioPerfil } from './servicios/ServicioPerfil.js';
+import { ServicioResenas } from './servicios/ServicioResenas.js';
 import { MiddlewareSesion } from './controladores/MiddlewareSesion.js';
 import { RegistroController } from './controladores/registroController.js';
 import { LoginController } from './controladores/loginController.js';
 import { PerfilController } from './controladores/perfilController.js';
 import { OfertasController } from './controladores/ofertasController.js';
 import { PostulacionesController } from './controladores/postulacionesController.js';
+import { ResenasController } from './controladores/ResenasController.js';
 import { RepositorioOfertasSqlite } from './infraestructura/RepositorioOfertasSqlite.js';
 import { RepositorioPostulacionesSqlite } from './infraestructura/RepositorioPostulacionesSqlite.js';
+import { RepositorioResenasSqlite } from './infraestructura/RepositorioResenasSqlite.js';
 import { ServicioOfertas } from './servicios/ServicioOfertas.js';
 import { ServicioPostulaciones } from './servicios/ServicioPostulaciones.js';
 
@@ -41,6 +44,7 @@ const servicioPerfil = new ServicioPerfil({ usuarios });
 const middlewareSesion = new MiddlewareSesion(tokens);
 const repositorioOfertas = new RepositorioOfertasSqlite(db);
 const repositorioPostulaciones = new RepositorioPostulacionesSqlite(db);
+const repositorioResenas = new RepositorioResenasSqlite(db);
 const servicioOfertas = new ServicioOfertas({
   usuarios,
   ofertas: repositorioOfertas
@@ -49,6 +53,10 @@ const servicioPostulaciones = new ServicioPostulaciones({
   usuarios,
   ofertas: repositorioOfertas,
   postulaciones: repositorioPostulaciones
+});
+const servicioResenas = new ServicioResenas({
+  usuarios,
+  resenas: repositorioResenas
 });
 
 // =====================================================================
@@ -98,6 +106,10 @@ app.use('/api/login', new LoginController(servicioAuth).router);
 
 // Perfil del usuario autenticado
 app.use('/api/perfil', new PerfilController(servicioPerfil, middlewareSesion).router);
+app.use('/api/perfil', new ResenasController(
+  servicioResenas,
+  middlewareSesion
+).router);
 
 // Ofertas: públicas para consultar; las acciones de empleador requieren sesión.
 app.use('/api/ofertas', new OfertasController(servicioOfertas, middlewareSesion).router);

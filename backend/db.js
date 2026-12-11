@@ -74,6 +74,7 @@ const nombresTrabajador = new Set(
 );
 
 const columnasPerfilTrabajador = [
+  ['profesion', 'TEXT'],
   [
     'disponibilidad',
     `TEXT CHECK (

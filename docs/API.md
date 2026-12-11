@@ -136,6 +136,7 @@ el perfil que se actualiza y debe pertenecer a la cuenta.
   "ciudad": "Cochabamba",
   "habilidades": "Atención al cliente, ventas",
   "experiencia": "Dos años como vendedora",
+  "profesion": "Asistente administrativa",
   "genero": "femenino",
   "edad": 25,
   "disponibilidad": "Tiempo completo",
@@ -146,7 +147,35 @@ el perfil que se actualiza y debe pertenecer a la cuenta.
 `correo` es opcional, solo se puede editar en el perfil de trabajador y una cadena vacía lo
 borra. `disponibilidad` también es opcional y acepta `Tiempo completo`, `Tiempo parcial`,
 `Por proyecto` o `Por servicio`; se guarda únicamente en el perfil de trabajador. El perfil
-del empleador no modifica estos datos del trabajador.
+del empleador no modifica estos datos del trabajador. `profesion` es opcional, admite hasta
+80 caracteres y se guarda únicamente en el perfil de trabajador.
+
+### Perfiles profesionales
+
+Estas rutas requieren una sesión válida. Devuelven el perfil de trabajador cuando la cuenta
+tiene ese rol; de lo contrario, muestran el perfil de empleador:
+
+- `GET /api/perfil/publico/:usuarioId`: devuelve nombre, estado de verificación, profesión,
+  ciudad, edad, habilidades, presentación y metadatos de foto/CV. No expone teléfono,
+  correo, CI, documento de identidad ni rutas privadas. El parámetro opcional `rol` permite
+  elegir el perfil `trabajador` o `empleador` cuando una cuenta tiene ambos; si se omite, se
+  muestra el perfil de trabajador cuando existe.
+- `GET /api/perfil/publico/:usuarioId/foto`: entrega la foto de perfil, si existe.
+- `GET /api/perfil/publico/:usuarioId/cv`: descarga el CV de un trabajador, si existe. La
+  descarga está disponible aunque el perfil no esté verificado; los perfiles de empleador
+  no exponen CV.
+- `GET /api/perfil/publico/:usuarioId/resenas`: lista las reseñas, el promedio, cantidad,
+  `miResena`, `esPropio` y `puedeResenar` del usuario autenticado.
+- `PUT /api/perfil/publico/:usuarioId/resenas`: publica o actualiza la reseña del usuario
+  autenticado. Recibe `{ "calificacion": 5, "comentario": "..." }`. La calificación debe
+  ser un entero de 1 a 5 y el comentario obligatorio, de hasta 1000 caracteres. Solo se
+  permite una reseña por autor y perfil; una actualización conserva esa reseña.
+
+Ambas rutas de reseñas requieren sesión. Solo usuarios con identidad verificada pueden
+publicar; no es posible reseñar el propio perfil. Las reseñas recibidas aparecen en el
+perfil público y en “Calificaciones” del panel propio.
+
+Los perfiles profesionales son visibles para cualquier persona con sesión iniciada en LILA.
 
 ### Foto de perfil
 
@@ -311,10 +340,14 @@ ubicación, modalidad, tipo, categoría, pago, descripción, estado y fecha de c
 estados de oferta son `active` y `paused`.
 
 ### Tabla `postulaciones`
-
 Relaciona una oferta con un trabajador mediante `oferta_id` y `trabajador_id`. La pareja es
 única. Los estados de gestión son `recibida`, `en_revision`, `aceptada` y `rechazada`;
 `retirada` se usa cuando el trabajador cancela su postulación.
+
+### Tabla `resenas`
+Guarda una calificación de 1 a 5 y un comentario de hasta 1000 caracteres entre dos usuarios.
+La pareja `autor_id` y `destinatario_id` es única, por lo que la persona autora puede editar
+su reseña sin duplicarla. No se permiten reseñas al propio perfil.
 
 ---
 

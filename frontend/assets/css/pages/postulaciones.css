@@ -60,6 +60,20 @@
     margin-bottom: 8px;
 }
 
+.application-profile-link {
+    display: inline-flex;
+    margin: 0 0 8px;
+    color: #5b4b8a;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.application-profile-link:hover {
+    color: #392663;
+    text-decoration: underline;
+}
+
 .application-item time {
     font-size: 13px;
 }

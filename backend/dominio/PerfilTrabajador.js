@@ -6,6 +6,7 @@ import { Perfil } from './Perfil.js';
 
 export class PerfilTrabajador extends Perfil {
   constructor({
+    profesion = null,
     habilidades = null,
     experiencia = null,
     disponibilidad = null,
@@ -17,6 +18,7 @@ export class PerfilTrabajador extends Perfil {
     ...comunes
   } = {}) {
     super(comunes);
+    this.profesion = profesion;
     this.habilidades = habilidades;
     this.experiencia = experiencia;
     this.disponibilidad = disponibilidad;
@@ -35,6 +37,11 @@ export class PerfilTrabajador extends Perfil {
 
   actualizar(datos) {
     super.actualizar(datos);
+    if (Object.hasOwn(datos, 'profesion')) {
+      this.profesion = typeof datos.profesion === 'string'
+        ? datos.profesion.trim() || null
+        : null;
+    }
     this.habilidades = datos.habilidades.trim();
     this.experiencia = datos.experiencia.trim();
     if (Object.hasOwn(datos, 'disponibilidad')) {
@@ -45,6 +52,7 @@ export class PerfilTrabajador extends Perfil {
   aJSON() {
     return {
       ciudad: this.ciudad,
+      profesion: this.profesion,
       habilidades: this.habilidades,
       experiencia: this.experiencia,
       genero: this.genero,

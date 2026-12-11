@@ -89,7 +89,14 @@ test('migra roles y perfiles existentes sin perder sus datos', () => {
   const columnasTrabajador = db.prepare(
     'PRAGMA table_info(perfiles_trabajador)'
   ).all().map(({ name }) => name);
+  assert.ok(columnasTrabajador.includes('profesion'));
   assert.ok(columnasTrabajador.includes('disponibilidad'));
+  assert.equal(
+    db.prepare(
+      'SELECT profesion FROM perfiles_trabajador WHERE usuario_id = 1'
+    ).get().profesion,
+    null
+  );
   assert.equal(
     db.prepare(
       'SELECT disponibilidad FROM perfiles_trabajador WHERE usuario_id = 1'

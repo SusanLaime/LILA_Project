@@ -125,15 +125,14 @@
                         </svg>
                         Postulaciones
                     </a>
-                    <a class="pronto"
-                       aria-disabled="true"
-                       tabindex="-1">
+                    <a id="enlace-calificaciones"
+                       href="#calificaciones">
                         <svg class="lp-ico"
                              viewBox="0 0 24 24"
                              aria-hidden="true">
                             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                         </svg>
-                        Calificaciones <em>Pronto</em>
+                        Calificaciones
                     </a>
                 </nav>
                 <!-- CERRAR SESIÓN -->
@@ -211,6 +210,14 @@
                             mejores oportunidades laborales
                             en LILA.
                         </p>
+                        <a
+                            id="btn-ver-perfil-publico"
+                            class="lp-perfil-publico"
+                            href="#"
+                            hidden
+                        >
+                            Ver mi perfil público
+                        </a>
                     </div>
                     <div class="lp-banner-foto">
                         <button
@@ -536,6 +543,18 @@
                                             <small class="lp-campo-nota">
                                                 Elige el tipo de jornada que buscas.
                                             </small>
+                                        </div>
+
+                                        <div class="perfil-campo solo-trabajador lp-campo-profesion">
+                                            <label for="profesion">Profesión o área laboral (opcional)</label>
+                                            <input
+                                                type="text"
+                                                id="profesion"
+                                                name="profesion"
+                                                maxlength="80"
+                                                autocomplete="organization-title"
+                                                placeholder="Ej. Asistente administrativo"
+                                            >
                                         </div>
 
                                         <!-- HABILIDADES -->

@@ -632,6 +632,30 @@ main.perfil-page {
 
 }
 
+.perfil-page .lp-perfil-publico {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color .2s, color .2s;
+}
+
+.perfil-page .lp-perfil-publico:hover {
+    background: #fff;
+    color: #5b4b8a;
+}
+
+.perfil-page .lp-perfil-publico[hidden] {
+    display: none;
+}
+
 .perfil-page .lp-banner-avatar {
 
     flex-shrink: 0;
@@ -1311,6 +1335,10 @@ main.perfil-page {
 
         margin-bottom: 20px;
 
+    }
+
+    .perfil-page .lp-datos-grid .lp-campo-profesion {
+        grid-column: 1 / -1;
     }
 
     .perfil-page .lp-datos-card .perfil-campo {

@@ -331,6 +331,135 @@ test('el perfil trabajador puede subir, consultar y eliminar un CV PDF', async (
   assert.equal(perfilSinCv.body.cv, null);
 });
 
+test('el perfil profesional solo se comparte con sesión y permite descargar CV y foto', async () => {
+  const actualizacion = await pedirPerfil({
+    method: 'PUT',
+    body: {
+      rol: 'trabajador',
+      ciudad: 'La Paz',
+      profesion: 'Electricista',
+      habilidades: 'Instalaciones, mantenimiento',
+      experiencia: 'Experiencia en mantenimiento residencial.',
+      genero: 'femenino',
+      edad: 25
+    }
+  });
+  assert.equal(actualizacion.response.status, 200);
+
+  const cvForm = new FormData();
+  cvForm.append(
+    'cv',
+    new Blob(['%PDF-1.4\nCV de prueba'], { type: 'application/pdf' }),
+    'cv-publico.pdf'
+  );
+  const subidaCv = await fetch(`${url}/cv`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: cvForm
+  });
+  assert.equal(subidaCv.status, 200);
+
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+    'base64'
+  );
+  const fotoForm = new FormData();
+  fotoForm.append(
+    'foto',
+    new Blob([png], { type: 'image/png' }),
+    'perfil-publico.png'
+  );
+  const subidaFoto = await fetch(`${url}/foto`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: fotoForm
+  });
+  assert.equal(subidaFoto.status, 200);
+
+  const empleadorId = Number(db.prepare(`
+    INSERT INTO usuarios (
+      nombre, ci, telefono, password_hash, rol, consentimiento_fecha
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    'Empleador que revisa',
+    '1234577',
+    '70000077',
+    'hash-solo-pruebas',
+    'empleador',
+    new Date().toISOString()
+  ).lastInsertRowid);
+  db.prepare(
+    'INSERT INTO usuario_roles (usuario_id, rol) VALUES (?, ?)'
+  ).run(empleadorId, 'empleador');
+  const tokenEmpleador = crearToken({ id: empleadorId });
+  const rutaPublica = `${url}/publico/${usuarioId}`;
+
+  try {
+    const anonimo = await fetch(rutaPublica);
+    assert.equal(anonimo.status, 401);
+
+    const perfil = await fetch(rutaPublica, {
+      headers: { Authorization: `Bearer ${tokenEmpleador}` }
+    });
+    const datos = await perfil.json();
+    assert.equal(perfil.status, 200, datos.error);
+    assert.equal(datos.profesion, 'Electricista');
+    assert.equal(datos.habilidades, 'Instalaciones, mantenimiento');
+    assert.equal(datos.sobreMi, 'Experiencia en mantenimiento residencial.');
+    assert.equal(datos.estado_verificacion, 'no_verificado');
+    assert.equal(datos.cv.nombre, 'cv-publico.pdf');
+    assert.equal(datos.fotoPerfil.tipo, 'image/png');
+    assert.equal('telefono' in datos, false);
+    assert.equal('correo' in datos, false);
+    assert.equal('ci' in datos, false);
+    assert.equal('documentoIdentidad' in datos, false);
+
+    const perfilEmpleadorActivo = await fetch(
+      `${rutaPublica}?rol=empleador`,
+      { headers: { Authorization: `Bearer ${tokenEmpleador}` } }
+    );
+    const datosEmpleadorActivo = await perfilEmpleadorActivo.json();
+    assert.equal(perfilEmpleadorActivo.status, 200);
+    assert.equal(datosEmpleadorActivo.rol, 'empleador');
+    assert.equal(datosEmpleadorActivo.ciudad, 'Sucre');
+    assert.equal(datosEmpleadorActivo.cv, null);
+
+    const foto = await fetch(`${rutaPublica}/foto`, {
+      headers: { Authorization: `Bearer ${tokenEmpleador}` }
+    });
+    assert.equal(foto.status, 200);
+    assert.equal(foto.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await foto.arrayBuffer()), png);
+
+    const cvAnonimo = await fetch(`${rutaPublica}/cv`);
+    assert.equal(cvAnonimo.status, 401);
+    const cv = await fetch(`${rutaPublica}/cv`, {
+      headers: { Authorization: `Bearer ${tokenEmpleador}` }
+    });
+    assert.equal(cv.status, 200);
+    assert.equal(cv.headers.get('content-type'), 'application/pdf');
+    assert.match(await cv.text(), /^%PDF-1\.4/);
+
+    const perfilEmpleador = await fetch(`${url}/publico/${empleadorId}`, {
+      headers: { Authorization: `Bearer ${tokenEmpleador}` }
+    });
+    const datosEmpleador = await perfilEmpleador.json();
+    assert.equal(perfilEmpleador.status, 200);
+    assert.equal(datosEmpleador.rol, 'empleador');
+    assert.equal(datosEmpleador.cv, null);
+  } finally {
+    await fetch(`${url}/cv`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    await fetch(`${url}/foto`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  }
+});
+
 test('la foto de perfil se guarda para trabajador y empleador y se puede reemplazar o eliminar', async () => {
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',

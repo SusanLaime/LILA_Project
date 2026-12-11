@@ -53,11 +53,12 @@ CREATE TABLE IF NOT EXISTS usuario_roles (
 );
 
 -- Perfil de trabajador: una fila por usuario que tiene el rol trabajador.
--- Guarda ciudad, habilidades, experiencia, género, edad y disponibilidad laboral.
+-- Guarda ciudad, profesión, habilidades, experiencia, género, edad y disponibilidad laboral.
 CREATE TABLE IF NOT EXISTS perfiles_trabajador (
     usuario_id INTEGER PRIMARY KEY
         REFERENCES usuarios(id) ON DELETE CASCADE,
     ciudad TEXT,
+    profesion TEXT,
     habilidades TEXT,
     experiencia TEXT,
     genero TEXT,
@@ -148,3 +149,23 @@ CREATE TABLE IF NOT EXISTS ofertas_favoritas (
 
 CREATE INDEX IF NOT EXISTS idx_ofertas_favoritas_trabajador
     ON ofertas_favoritas (trabajador_id, guardada_en DESC);
+
+-- Una reseña por autor y perfil; la misma persona puede editar su reseña.
+CREATE TABLE IF NOT EXISTS resenas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    autor_id INTEGER NOT NULL
+        REFERENCES usuarios(id) ON DELETE CASCADE,
+    destinatario_id INTEGER NOT NULL
+        REFERENCES usuarios(id) ON DELETE CASCADE,
+    calificacion INTEGER NOT NULL
+        CHECK (calificacion BETWEEN 1 AND 5),
+    comentario TEXT NOT NULL
+        CHECK (length(trim(comentario)) BETWEEN 1 AND 1000),
+    creada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actualizada_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK (autor_id <> destinatario_id),
+    UNIQUE (autor_id, destinatario_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_resenas_destinatario_fecha
+    ON resenas (destinatario_id, creada_en DESC, id DESC);

@@ -124,6 +124,19 @@ export class PerfilController {
     this.router.get('/', (req, res, next) => this.#responder(res, next, 200,
       () => this.#servicio.ver(req.usuarioId, req.query.rol)));
 
+    this.router.get('/publico/:usuarioId', (req, res, next) =>
+      this.#responder(res, next, 200,
+        () => this.#servicio.verPublico(
+          req.params.usuarioId,
+          req.query.rol
+        )));
+
+    this.router.get('/publico/:usuarioId/foto', (req, res, next) =>
+      this.#descargarFotoPerfilPublica(req, res, next));
+
+    this.router.get('/publico/:usuarioId/cv', (req, res, next) =>
+      this.#descargarCvPublico(req, res, next));
+
     this.router.post('/roles', (req, res, next) => this.#responder(res, next, 200,
       () => ({
         mensaje: 'Perfil agregado correctamente.',
@@ -264,6 +277,29 @@ export class PerfilController {
     }
   }
 
+  #descargarCvPublico(req, res, next) {
+    try {
+      const cv = this.#servicio.obtenerCvPublico(req.params.usuarioId);
+      const ruta = resolve(this.#raiz, cv.cv_ruta);
+      const carpetaPermitida = resolve(this.#raiz, 'uploads', 'curriculums');
+
+      if (dirname(ruta) !== carpetaPermitida) {
+        return res.status(404).json({ error: 'CV no encontrado.' });
+      }
+
+      return res.download(ruta, basename(cv.cv_nombre || 'CV.pdf'), error => {
+        if (error && !res.headersSent) {
+          return res.status(404).json({ error: 'CV no encontrado.' });
+        }
+      });
+    } catch (error) {
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
   #eliminarCv(req, res, next) {
     try {
       const anterior = this.#servicio.eliminarCv(req.usuarioId);
@@ -338,6 +374,32 @@ export class PerfilController {
   #descargarFotoPerfil(req, res, next) {
     try {
       const foto = this.#servicio.obtenerFotoPerfil(req.usuarioId);
+      const ruta = resolve(this.#raiz, foto.foto_ruta);
+      const carpetaPermitida = resolve(this.#raiz, 'uploads', 'fotos-perfil');
+      if (dirname(ruta) !== carpetaPermitida) {
+        return res.status(404).json({ error: 'Foto de perfil no encontrada.' });
+      }
+
+      res.set('Content-Type', foto.foto_tipo);
+      res.set('Cache-Control', 'private, no-store');
+      return res.sendFile(ruta, error => {
+        if (error && !res.headersSent) {
+          return res.status(404).json({ error: 'Foto de perfil no encontrada.' });
+        }
+      });
+    } catch (error) {
+      if (error.estado) {
+        return res.status(error.estado).json({ error: error.message });
+      }
+      return next(error);
+    }
+  }
+
+  #descargarFotoPerfilPublica(req, res, next) {
+    try {
+      const foto = this.#servicio.obtenerFotoPerfilPublica(
+        req.params.usuarioId
+      );
       const ruta = resolve(this.#raiz, foto.foto_ruta);
       const carpetaPermitida = resolve(this.#raiz, 'uploads', 'fotos-perfil');
       if (dirname(ruta) !== carpetaPermitida) {

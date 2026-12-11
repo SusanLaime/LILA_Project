@@ -43,6 +43,9 @@ export class ServicioPerfil {
       rol: rolActivo,
       roles,
       ciudad: perfilActivo?.ciudad ?? null,
+      profesion: rolActivo === 'trabajador'
+        ? trabajador?.profesion ?? null
+        : null,
       habilidades: rolActivo === 'trabajador' ? trabajador?.habilidades ?? null : null,
       experiencia: rolActivo === 'trabajador' ? trabajador?.experiencia ?? null : null,
       disponibilidad: rolActivo === 'trabajador' ? trabajador?.disponibilidad ?? null : null,
@@ -63,6 +66,51 @@ export class ServicioPerfil {
       } : null,
       perfiles: { trabajador, empleador }
     };
+  }
+
+  verPublico(usuarioIdSolicitado, rolSolicitado) {
+    const { usuario, perfil } =
+      this.#obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado);
+    const esTrabajador = perfil.rol() === 'trabajador';
+    const foto = this.#usuarios.obtenerFotoPerfil(usuario.id);
+    const cv = esTrabajador ? this.#usuarios.obtenerCv(usuario.id) : null;
+
+    return {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      rol: perfil.rol(),
+      estado_verificacion: usuario.estadoVerificacion,
+      profesion: esTrabajador ? perfil.profesion : null,
+      ciudad: perfil.ciudad,
+      edad: perfil.edad,
+      habilidades: esTrabajador ? perfil.habilidades : null,
+      sobreMi: esTrabajador ? perfil.experiencia : null,
+      fotoPerfil: foto?.foto_ruta ? { tipo: foto.foto_tipo } : null,
+      cv: cv?.cv_ruta ? { nombre: cv.cv_nombre } : null
+    };
+  }
+
+  obtenerCvPublico(usuarioIdSolicitado) {
+    const { usuario, rol } =
+      this.#obtenerPerfilPublico(usuarioIdSolicitado);
+    if (rol !== 'trabajador') {
+      throw errorDeNegocio('Este perfil no tiene un CV disponible.', 404);
+    }
+    const cv = this.#usuarios.obtenerCv(usuario.id);
+    if (!cv?.cv_ruta) {
+      throw errorDeNegocio('Esta persona no tiene un CV disponible.', 404);
+    }
+    return cv;
+  }
+
+  obtenerFotoPerfilPublica(usuarioIdSolicitado) {
+    const { usuario } =
+      this.#obtenerPerfilPublico(usuarioIdSolicitado);
+    const foto = this.#usuarios.obtenerFotoPerfil(usuario.id);
+    if (!foto?.foto_ruta) {
+      throw errorDeNegocio('Foto de perfil no encontrada.', 404);
+    }
+    return foto;
   }
 
   // Agrega un segundo rol a la cuenta con su perfil vacío. Devuelve la lista de roles.
@@ -172,5 +220,37 @@ export class ServicioPerfil {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
     return this.#usuarios.guardarDocumentoIdentidad(usuarioId, datos);
+  }
+
+  #obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado) {
+    const usuarioId = Number(usuarioIdSolicitado);
+    if (!Number.isSafeInteger(usuarioId) || usuarioId < 1) {
+      throw errorDeNegocio('Perfil público no encontrado.', 404);
+    }
+
+    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    const perfilTrabajador = usuario?.obtenerPerfil('trabajador');
+    const perfilEmpleador = usuario?.obtenerPerfil('empleador');
+    if (
+      rolSolicitado !== undefined &&
+      !['trabajador', 'empleador'].includes(rolSolicitado)
+    ) {
+      throw errorDeNegocio('Perfil público no encontrado.', 404);
+    }
+
+    const perfil = rolSolicitado === 'empleador'
+      ? perfilEmpleador
+      : rolSolicitado === 'trabajador'
+        ? perfilTrabajador
+        : perfilTrabajador || perfilEmpleador;
+    if (!usuario || !perfil) {
+      throw errorDeNegocio('Perfil público no encontrado.', 404);
+    }
+
+    return {
+      usuario,
+      perfil,
+      rol: perfil.rol()
+    };
   }
 }

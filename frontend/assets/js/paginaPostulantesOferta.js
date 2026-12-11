@@ -67,10 +67,15 @@ async function iniciar() {
       postulacion.trabajador.habilidades,
       postulacion.trabajador.experiencia
     ].filter(Boolean).join(' · ');
+    const verPerfil = document.createElement('a');
+    verPerfil.className = 'application-profile-link';
+    verPerfil.href =
+      `/frontend/website/perfilPublico.html?id=${encodeURIComponent(postulacion.trabajadorId)}`;
+    verPerfil.textContent = 'Ver perfil profesional';
     const fecha = document.createElement('time');
     fecha.dateTime = postulacion.creadaEn;
     fecha.textContent = `Postuló: ${formatearFechaPostulacion(postulacion.creadaEn)}`;
-    contenido.append(nombre, perfil, fecha);
+    contenido.append(nombre, perfil, verPerfil, fecha);
 
     const acciones = document.createElement('div');
     acciones.className = 'application-item-actions';

@@ -98,6 +98,17 @@ export function validarPerfil(datos) {
 
   const errores = [];
 
+  if (
+    datos.profesion !== undefined &&
+    datos.profesion !== null &&
+    (
+      typeof datos.profesion !== 'string' ||
+      datos.profesion.trim().length > 80
+    )
+  ) {
+    errores.push('La profesión debe ser texto de máximo 80 caracteres.');
+  }
+
   const campos = [
     ['ciudad', 60],
     ['habilidades', 300],

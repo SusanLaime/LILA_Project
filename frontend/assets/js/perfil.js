@@ -24,6 +24,7 @@ export class PaginaPerfil extends Pagina {
     #telefono;
     #correo;
     #experiencia;
+    #profesion;
     #disponibilidad;
     #genero;
     #edad;
@@ -98,6 +99,7 @@ export class PaginaPerfil extends Pagina {
         this.#telefono = document.getElementById('telefono-perfil');
         this.#correo = document.getElementById('correo-perfil');
         this.#experiencia = document.getElementById('experiencia');
+        this.#profesion = document.getElementById('profesion');
         this.#disponibilidad = document.getElementById('disponibilidad');
         this.#genero = document.getElementById('genero');
         this.#edad = document.getElementById('edad');
@@ -428,6 +430,20 @@ export class PaginaPerfil extends Pagina {
         document.querySelector('.profile-name').textContent =
             nombre;
 
+        const enlacePerfilPublico =
+            document.getElementById('btn-ver-perfil-publico');
+        const usuarioId = Number(perfil.id);
+        if (Number.isSafeInteger(usuarioId) && usuarioId > 0) {
+            const urlPerfilPublico =
+                `/frontend/website/perfilPublico.html?id=${encodeURIComponent(usuarioId)}&rol=${encodeURIComponent(rol)}`;
+            enlacePerfilPublico.href = urlPerfilPublico;
+            enlacePerfilPublico.hidden = false;
+            const enlaceCalificaciones =
+                document.getElementById('enlace-calificaciones');
+            enlaceCalificaciones.href =
+                `${urlPerfilPublico}#resenas`;
+        }
+
         document.getElementById('chip-nombre').textContent =
             nombre;
 
@@ -473,6 +489,7 @@ export class PaginaPerfil extends Pagina {
         this.#renderizarHabilidades();
 
         this.#experiencia.value = perfil.experiencia || '';
+        this.#profesion.value = perfil.profesion || '';
         this.#disponibilidad.value = perfil.disponibilidad || '';
         this.#actualizarContador();
 
@@ -1066,6 +1083,10 @@ export class PaginaPerfil extends Pagina {
 
             ...(esTrabajador
                 ? { disponibilidad: this.#disponibilidad.value || null }
+                : {}),
+
+            ...(esTrabajador
+                ? { profesion: this.#profesion.value.trim() }
                 : {}),
 
             ...(esTrabajador
