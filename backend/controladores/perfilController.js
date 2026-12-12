@@ -122,11 +122,11 @@ export class PerfilController {
     this.router.use(middlewareSesion.requiereSesion);
 
     this.router.get('/', (req, res, next) => this.#responder(res, next, 200,
-      () => this.#servicio.ver(req.usuarioId, req.query.rol)));
+      async () => await this.#servicio.ver(req.usuarioId, req.query.rol)));
 
     this.router.get('/publico/:usuarioId', (req, res, next) =>
       this.#responder(res, next, 200,
-        () => this.#servicio.verPublico(
+        async () => await this.#servicio.verPublico(
           req.params.usuarioId,
           req.query.rol
         )));
@@ -138,13 +138,13 @@ export class PerfilController {
       this.#descargarCvPublico(req, res, next));
 
     this.router.post('/roles', (req, res, next) => this.#responder(res, next, 200,
-      () => ({
+      async () => ({
         mensaje: 'Perfil agregado correctamente.',
-        roles: this.#servicio.agregarRol(req.usuarioId, req.body?.rol)
+        roles: await this.#servicio.agregarRol(req.usuarioId, req.body?.rol)
       })));
 
     this.router.put('/', (req, res, next) => this.#responder(res, next, 200,
-      () => this.#servicio.actualizar(req.usuarioId, req.body?.rol, req.body)));
+      async () => await this.#servicio.actualizar(req.usuarioId, req.body?.rol, req.body)));
 
     this.router.post('/cv', this.#subir.single('cv'), (req, res, next) =>
       this.#subirCv(req, res, next));
@@ -195,7 +195,7 @@ export class PerfilController {
     });
   }
 
-  #subirCv(req, res, next) {
+  async #subirCv(req, res, next) {
     try {
       if (!req.file) {
         return res.status(400).json({
@@ -219,7 +219,7 @@ export class PerfilController {
         actualizado_en: new Date().toISOString()
       };
 
-      const anterior = this.#servicio.guardarCv(req.usuarioId, datos);
+      const anterior = await this.#servicio.guardarCv(req.usuarioId, datos);
       if (anterior?.cv_ruta) {
         const rutaAnterior = resolve(this.#raiz, anterior.cv_ruta);
         const carpetaPermitida = resolve(this.#raiz, 'uploads', 'curriculums');
@@ -254,9 +254,9 @@ export class PerfilController {
     }
   }
 
-  #descargarCv(req, res, next) {
+  async #descargarCv(req, res, next) {
     try {
-      const cv = this.#servicio.obtenerCv(req.usuarioId);
+      const cv = await this.#servicio.obtenerCv(req.usuarioId);
       const ruta = resolve(this.#raiz, cv.cv_ruta);
       const carpetaPermitida = resolve(this.#raiz, 'uploads', 'curriculums');
 
@@ -277,9 +277,9 @@ export class PerfilController {
     }
   }
 
-  #descargarCvPublico(req, res, next) {
+  async #descargarCvPublico(req, res, next) {
     try {
-      const cv = this.#servicio.obtenerCvPublico(req.params.usuarioId);
+      const cv = await this.#servicio.obtenerCvPublico(req.params.usuarioId);
       const ruta = resolve(this.#raiz, cv.cv_ruta);
       const carpetaPermitida = resolve(this.#raiz, 'uploads', 'curriculums');
 
@@ -300,9 +300,9 @@ export class PerfilController {
     }
   }
 
-  #eliminarCv(req, res, next) {
+  async #eliminarCv(req, res, next) {
     try {
-      const anterior = this.#servicio.eliminarCv(req.usuarioId);
+      const anterior = await this.#servicio.eliminarCv(req.usuarioId);
       if (anterior?.cv_ruta) {
         const ruta = resolve(this.#raiz, anterior.cv_ruta);
         const carpetaPermitida = resolve(this.#raiz, 'uploads', 'curriculums');
@@ -325,7 +325,7 @@ export class PerfilController {
     }
   }
 
-  #subirFotoPerfil(req, res, next) {
+  async #subirFotoPerfil(req, res, next) {
     try {
       if (!req.file) {
         return res.status(400).json({ error: 'Selecciona una foto de perfil.' });
@@ -348,7 +348,7 @@ export class PerfilController {
         tamano: req.file.size,
         actualizado_en: new Date().toISOString()
       };
-      const anterior = this.#servicio.guardarFotoPerfil(req.usuarioId, datos);
+      const anterior = await this.#servicio.guardarFotoPerfil(req.usuarioId, datos);
       if (anterior?.foto_ruta) {
         this.#eliminarArchivoGuardado(anterior.foto_ruta, 'fotos-perfil');
       }
@@ -371,9 +371,9 @@ export class PerfilController {
     }
   }
 
-  #descargarFotoPerfil(req, res, next) {
+  async #descargarFotoPerfil(req, res, next) {
     try {
-      const foto = this.#servicio.obtenerFotoPerfil(req.usuarioId);
+      const foto = await this.#servicio.obtenerFotoPerfil(req.usuarioId);
       const ruta = resolve(this.#raiz, foto.foto_ruta);
       const carpetaPermitida = resolve(this.#raiz, 'uploads', 'fotos-perfil');
       if (dirname(ruta) !== carpetaPermitida) {
@@ -395,9 +395,9 @@ export class PerfilController {
     }
   }
 
-  #descargarFotoPerfilPublica(req, res, next) {
+  async #descargarFotoPerfilPublica(req, res, next) {
     try {
-      const foto = this.#servicio.obtenerFotoPerfilPublica(
+      const foto = await this.#servicio.obtenerFotoPerfilPublica(
         req.params.usuarioId
       );
       const ruta = resolve(this.#raiz, foto.foto_ruta);
@@ -421,9 +421,9 @@ export class PerfilController {
     }
   }
 
-  #eliminarFotoPerfil(req, res, next) {
+  async #eliminarFotoPerfil(req, res, next) {
     try {
-      const anterior = this.#servicio.eliminarFotoPerfil(req.usuarioId);
+      const anterior = await this.#servicio.eliminarFotoPerfil(req.usuarioId);
       if (anterior?.foto_ruta) {
         this.#eliminarArchivoGuardado(anterior.foto_ruta, 'fotos-perfil');
       }
@@ -438,7 +438,7 @@ export class PerfilController {
     }
   }
 
-  #subirDocumentoVerificacion(req, res, next) {
+  async #subirDocumentoVerificacion(req, res, next) {
     try {
       if (!req.file) {
         return res.status(400).json({
@@ -465,7 +465,7 @@ export class PerfilController {
         tamano: req.file.size,
         actualizado_en: new Date().toISOString()
       };
-      const anterior = this.#servicio.guardarDocumentoIdentidad(
+      const anterior = await this.#servicio.guardarDocumentoIdentidad(
         req.usuarioId,
         datos
       );
@@ -522,7 +522,7 @@ export class PerfilController {
     }
   }
 
-  #eliminarArchivoGuardado(rutaRelativa, subcarpeta) {
+  async #eliminarArchivoGuardado(rutaRelativa, subcarpeta) {
     const ruta = resolve(this.#raiz, rutaRelativa);
     const carpetaPermitida = resolve(this.#raiz, 'uploads', subcarpeta);
     if (dirname(ruta) !== carpetaPermitida) return;
@@ -538,9 +538,9 @@ export class PerfilController {
 
   // Ejecuta el caso de uso y responde. Los errores de negocio traen su "estado";
   // los inesperados pasan al manejador global de errores de server.js (500).
-  #responder(res, next, estado, casoDeUso) {
+  async #responder(res, next, estado, casoDeUso) {
     try {
-      return res.status(estado).json(casoDeUso());
+      return res.status(estado).json(await casoDeUso());
     } catch (error) {
       if (error.estado) {
         return res.status(error.estado).json({ error: error.message });

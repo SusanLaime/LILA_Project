@@ -34,7 +34,7 @@ export class ServicioAuth {
     const { nombre, ci, telefono, password } = datos;
     const roles = Array.isArray(datos.roles) ? datos.roles : [datos.rol];
 
-    if (this.#usuarios.existe(ci, telefono)) {
+    if (await this.#usuarios.existe(ci, telefono)) {
       throw errorDeNegocio(MENSAJE_DUPLICADO, 409);
     }
 
@@ -49,7 +49,7 @@ export class ServicioAuth {
     if (roles.includes('empleador')) usuario.agregarPerfil(new PerfilEmpleador());
 
     try {
-      return this.#usuarios.guardar(usuario);
+      return await this.#usuarios.guardar(usuario);
     } catch (error) {
       if (error.codigo === 'DUPLICADO') {
         throw errorDeNegocio(MENSAJE_DUPLICADO, 409);
@@ -65,7 +65,7 @@ export class ServicioAuth {
       throw errorDeNegocio(validacion.errores.join(' '), 400);
     }
 
-    const usuario = this.#usuarios.buscarPorCi(datos.ci.trim());
+    const usuario = await this.#usuarios.buscarPorCi(datos.ci.trim());
     if (!usuario || !(await this.#hasheador.comparar(datos.password, usuario.passwordHash))) {
       throw errorDeNegocio('Carnet o contraseña incorrectos.', 401);
     }

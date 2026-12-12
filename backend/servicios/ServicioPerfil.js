@@ -20,8 +20,8 @@ export class ServicioPerfil {
 
   // Devuelve el perfil del usuario con el rol pedido (o su primer rol) como activo.
   // La forma de la respuesta es la misma que documenta docs/API.md.
-  ver(usuarioId, rolSolicitado) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async ver(usuarioId, rolSolicitado) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
@@ -31,8 +31,8 @@ export class ServicioPerfil {
     const trabajador = usuario.obtenerPerfil('trabajador')?.aJSON() ?? null;
     const empleador = usuario.obtenerPerfil('empleador')?.aJSON() ?? null;
     const perfilActivo = rolActivo === 'empleador' ? empleador : trabajador;
-    const fotoGuardada = this.#usuarios.obtenerFotoPerfil(usuarioId);
-    const documentoIdentidad = this.#usuarios.obtenerDocumentoIdentidad(usuarioId);
+    const fotoGuardada = await this.#usuarios.obtenerFotoPerfil(usuarioId);
+    const documentoIdentidad = await this.#usuarios.obtenerDocumentoIdentidad(usuarioId);
 
     return {
       id: usuario.id,
@@ -68,12 +68,12 @@ export class ServicioPerfil {
     };
   }
 
-  verPublico(usuarioIdSolicitado, rolSolicitado) {
+  async verPublico(usuarioIdSolicitado, rolSolicitado) {
     const { usuario, perfil } =
-      this.#obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado);
+      await this.#obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado);
     const esTrabajador = perfil.rol() === 'trabajador';
-    const foto = this.#usuarios.obtenerFotoPerfil(usuario.id);
-    const cv = esTrabajador ? this.#usuarios.obtenerCv(usuario.id) : null;
+    const foto = await this.#usuarios.obtenerFotoPerfil(usuario.id);
+    const cv = esTrabajador ? await this.#usuarios.obtenerCv(usuario.id) : null;
 
     return {
       id: usuario.id,
@@ -90,23 +90,23 @@ export class ServicioPerfil {
     };
   }
 
-  obtenerCvPublico(usuarioIdSolicitado) {
+  async obtenerCvPublico(usuarioIdSolicitado) {
     const { usuario, rol } =
-      this.#obtenerPerfilPublico(usuarioIdSolicitado);
+      await this.#obtenerPerfilPublico(usuarioIdSolicitado);
     if (rol !== 'trabajador') {
       throw errorDeNegocio('Este perfil no tiene un CV disponible.', 404);
     }
-    const cv = this.#usuarios.obtenerCv(usuario.id);
+    const cv = await this.#usuarios.obtenerCv(usuario.id);
     if (!cv?.cv_ruta) {
       throw errorDeNegocio('Esta persona no tiene un CV disponible.', 404);
     }
     return cv;
   }
 
-  obtenerFotoPerfilPublica(usuarioIdSolicitado) {
+  async obtenerFotoPerfilPublica(usuarioIdSolicitado) {
     const { usuario } =
-      this.#obtenerPerfilPublico(usuarioIdSolicitado);
-    const foto = this.#usuarios.obtenerFotoPerfil(usuario.id);
+      await this.#obtenerPerfilPublico(usuarioIdSolicitado);
+    const foto = await this.#usuarios.obtenerFotoPerfil(usuario.id);
     if (!foto?.foto_ruta) {
       throw errorDeNegocio('Foto de perfil no encontrada.', 404);
     }
@@ -114,29 +114,29 @@ export class ServicioPerfil {
   }
 
   // Agrega un segundo rol a la cuenta con su perfil vacío. Devuelve la lista de roles.
-  agregarRol(usuarioId, rol) {
+  async agregarRol(usuarioId, rol) {
     if (!ROLES_VALIDOS.includes(rol)) {
       throw errorDeNegocio('El perfil debe ser trabajador o empleador.', 400);
     }
 
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
 
     usuario.agregarPerfil(rol === 'trabajador' ? new PerfilTrabajador() : new PerfilEmpleador());
-    this.#usuarios.guardar(usuario);
+    await this.#usuarios.guardar(usuario);
     return usuario.roles();
   }
 
   // Guarda los cambios del perfil indicado y devuelve el perfil actualizado.
-  actualizar(usuarioId, rolPedido, datos) {
+  async actualizar(usuarioId, rolPedido, datos) {
     const validacion = validarPerfil(datos);
     if (!validacion.ok) {
       throw errorDeNegocio(validacion.errores.join(' '), 400);
     }
 
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     const roles = usuario ? usuario.roles() : [];
     const rol = rolPedido || roles[0];
 
@@ -154,26 +154,26 @@ export class ServicioPerfil {
         ? datos.correo.trim()
         : null;
     }
-    this.#usuarios.guardar(usuario);
+    await this.#usuarios.guardar(usuario);
     return this.ver(usuarioId, rol);
   }
 
-  guardarCv(usuarioId, datos) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async guardarCv(usuarioId, datos) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario || !usuario.tieneRol('trabajador')) {
       throw errorDeNegocio('Solo los perfiles trabajador pueden subir un CV.', 403);
     }
 
-    return this.#usuarios.guardarCv(usuarioId, datos);
+    return await this.#usuarios.guardarCv(usuarioId, datos);
   }
 
-  obtenerCv(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async obtenerCv(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario || !usuario.tieneRol('trabajador')) {
       throw errorDeNegocio('Solo los perfiles trabajador pueden consultar el CV.', 403);
     }
 
-    const cv = this.#usuarios.obtenerCv(usuarioId);
+    const cv = await this.#usuarios.obtenerCv(usuarioId);
     if (!cv?.cv_ruta) {
       throw errorDeNegocio('No tienes un CV cargado.', 404);
     }
@@ -181,54 +181,54 @@ export class ServicioPerfil {
     return cv;
   }
 
-  eliminarCv(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async eliminarCv(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario || !usuario.tieneRol('trabajador')) {
       throw errorDeNegocio('Solo los perfiles trabajador pueden eliminar el CV.', 403);
     }
 
-    return this.#usuarios.eliminarCv(usuarioId);
+    return await this.#usuarios.eliminarCv(usuarioId);
   }
 
-  guardarFotoPerfil(usuarioId, datos) {
-    if (!this.#usuarios.buscarPorId(usuarioId)) {
+  async guardarFotoPerfil(usuarioId, datos) {
+    if (!(await this.#usuarios.buscarPorId(usuarioId))) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
-    return this.#usuarios.guardarFotoPerfil(usuarioId, datos);
+    return await this.#usuarios.guardarFotoPerfil(usuarioId, datos);
   }
 
-  obtenerFotoPerfil(usuarioId) {
-    if (!this.#usuarios.buscarPorId(usuarioId)) {
+  async obtenerFotoPerfil(usuarioId) {
+    if (!(await this.#usuarios.buscarPorId(usuarioId))) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
-    const foto = this.#usuarios.obtenerFotoPerfil(usuarioId);
+    const foto = await this.#usuarios.obtenerFotoPerfil(usuarioId);
     if (!foto?.foto_ruta) {
       throw errorDeNegocio('No tienes una foto de perfil cargada.', 404);
     }
     return foto;
   }
 
-  eliminarFotoPerfil(usuarioId) {
-    if (!this.#usuarios.buscarPorId(usuarioId)) {
+  async eliminarFotoPerfil(usuarioId) {
+    if (!(await this.#usuarios.buscarPorId(usuarioId))) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
-    return this.#usuarios.eliminarFotoPerfil(usuarioId);
+    return await this.#usuarios.eliminarFotoPerfil(usuarioId);
   }
 
-  guardarDocumentoIdentidad(usuarioId, datos) {
-    if (!this.#usuarios.buscarPorId(usuarioId)) {
+  async guardarDocumentoIdentidad(usuarioId, datos) {
+    if (!(await this.#usuarios.buscarPorId(usuarioId))) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
-    return this.#usuarios.guardarDocumentoIdentidad(usuarioId, datos);
+    return await this.#usuarios.guardarDocumentoIdentidad(usuarioId, datos);
   }
 
-  #obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado) {
+  async #obtenerPerfilPublico(usuarioIdSolicitado, rolSolicitado) {
     const usuarioId = Number(usuarioIdSolicitado);
     if (!Number.isSafeInteger(usuarioId) || usuarioId < 1) {
       throw errorDeNegocio('Perfil público no encontrado.', 404);
     }
 
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     const perfilTrabajador = usuario?.obtenerPerfil('trabajador');
     const perfilEmpleador = usuario?.obtenerPerfil('empleador');
     if (

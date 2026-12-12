@@ -7,7 +7,8 @@ import express from 'express';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
-import db from './db.js';
+//import db from './db.js';
+
 import { validarConfiguracionJwt } from './seguridad.js';
 
 import { RepositorioUsuariosSqlite } from './infraestructura/RepositorioUsuariosSqlite.js';
@@ -35,7 +36,17 @@ import { ServicioPostulaciones } from './servicios/ServicioPostulaciones.js';
 
 // Este es el ÚNICO lugar que conoce las clases concretas: crea cada pieza
 // y se la pasa por el constructor a quien la necesita (inyección de dependencias).
-const usuarios = new RepositorioUsuariosSqlite(db);
+//const usuarios = new RepositorioUsuariosSqlite(db); NO MORE USED
+let db;          // add this line above "let usuarios;"
+let usuarios;
+if (process.env.DB_SERVER) {
+  const { conectarAzure } = await import('./db_azure.js');
+  const { RepositorioUsuariosAzure } = await import('./infraestructura/RepositorioUsuariosAzure.js');
+  usuarios = new RepositorioUsuariosAzure(await conectarAzure());
+} else {
+  ({ default: db } = await import('./db.js'));
+  usuarios = new RepositorioUsuariosSqlite(db);
+}
 const hasheador = new HasheadorBcrypt();
 const tokens = new TokensJwt();
 
