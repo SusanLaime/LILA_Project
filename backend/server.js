@@ -37,15 +37,29 @@ import { ServicioPostulaciones } from './servicios/ServicioPostulaciones.js';
 // Este es el ÚNICO lugar que conoce las clases concretas: crea cada pieza
 // y se la pasa por el constructor a quien la necesita (inyección de dependencias).
 //const usuarios = new RepositorioUsuariosSqlite(db); NO MORE USED
-let db;          // add this line above "let usuarios;"
 let usuarios;
+let repositorioOfertas;
+let repositorioPostulaciones;
+let repositorioResenas;
+
 if (process.env.DB_SERVER) {
   const { conectarAzure } = await import('./db_azure.js');
   const { RepositorioUsuariosAzure } = await import('./infraestructura/RepositorioUsuariosAzure.js');
-  usuarios = new RepositorioUsuariosAzure(await conectarAzure());
+  const { RepositorioOfertasAzure } = await import('./infraestructura/RepositorioOfertasAzure.js');
+  const { RepositorioPostulacionesAzure } = await import('./infraestructura/RepositorioPostulacionesAzure.js');
+  const { RepositorioResenasAzure } = await import('./infraestructura/RepositorioResenasAzure.js');
+
+  const conexion = await conectarAzure();
+  usuarios = new RepositorioUsuariosAzure(conexion);
+  repositorioOfertas = new RepositorioOfertasAzure(conexion);
+  repositorioPostulaciones = new RepositorioPostulacionesAzure(conexion);
+  repositorioResenas = new RepositorioResenasAzure(conexion);
 } else {
-  ({ default: db } = await import('./db.js'));
+  const { default: db } = await import('./db.js');
   usuarios = new RepositorioUsuariosSqlite(db);
+  repositorioOfertas = new RepositorioOfertasSqlite(db);
+  repositorioPostulaciones = new RepositorioPostulacionesSqlite(db);
+  repositorioResenas = new RepositorioResenasSqlite(db);
 }
 const hasheador = new HasheadorBcrypt();
 const tokens = new TokensJwt();
@@ -53,9 +67,6 @@ const tokens = new TokensJwt();
 const servicioAuth = new ServicioAuth({ usuarios, hasheador, tokens });
 const servicioPerfil = new ServicioPerfil({ usuarios });
 const middlewareSesion = new MiddlewareSesion(tokens);
-const repositorioOfertas = new RepositorioOfertasSqlite(db);
-const repositorioPostulaciones = new RepositorioPostulacionesSqlite(db);
-const repositorioResenas = new RepositorioResenasSqlite(db);
 const servicioOfertas = new ServicioOfertas({
   usuarios,
   ofertas: repositorioOfertas

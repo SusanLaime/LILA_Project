@@ -9,9 +9,9 @@ export class ServicioResenas {
     this.#resenas = resenas;
   }
 
-  listar(destinatarioIdSolicitado, autorId) {
-    const destinatario = this.#obtenerPerfilPublico(destinatarioIdSolicitado);
-    const autor = this.#usuarios.buscarPorId(autorId);
+  async listar(destinatarioIdSolicitado, autorId) {
+    const destinatario = await this.#obtenerPerfilPublico(destinatarioIdSolicitado);
+    const autor = await this.#usuarios.buscarPorId(autorId);
     if (!autor) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
@@ -19,9 +19,9 @@ export class ServicioResenas {
     return this.#crearRespuesta(destinatario.id, autor);
   }
 
-  guardar(destinatarioIdSolicitado, autorId, datos) {
-    const destinatario = this.#obtenerPerfilPublico(destinatarioIdSolicitado);
-    const autor = this.#usuarios.buscarPorId(autorId);
+  async guardar(destinatarioIdSolicitado, autorId, datos) {
+    const destinatario = await this.#obtenerPerfilPublico(destinatarioIdSolicitado);
+    const autor = await this.#usuarios.buscarPorId(autorId);
     if (!autor) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
@@ -50,7 +50,7 @@ export class ServicioResenas {
       );
     }
 
-    this.#resenas.guardar(
+    await this.#resenas.guardar(
       autor.id,
       destinatario.id,
       calificacion,
@@ -59,8 +59,8 @@ export class ServicioResenas {
     return this.#crearRespuesta(destinatario.id, autor);
   }
 
-  #crearRespuesta(destinatarioId, autor) {
-    const resenasInternas = this.#resenas.listarPorDestinatario(destinatarioId);
+  async #crearRespuesta(destinatarioId, autor) {
+    const resenasInternas = await this.#resenas.listarPorDestinatario(destinatarioId);
     const cantidad = resenasInternas.length;
     const promedio = cantidad
       ? Math.round(
@@ -90,13 +90,13 @@ export class ServicioResenas {
     };
   }
 
-  #obtenerPerfilPublico(idSolicitado) {
+  async #obtenerPerfilPublico(idSolicitado) {
     const id = Number(idSolicitado);
     if (!Number.isSafeInteger(id) || id < 1) {
       throw errorDeNegocio('Perfil no encontrado.', 404);
     }
 
-    const usuario = this.#usuarios.buscarPorId(id);
+    const usuario = await this.#usuarios.buscarPorId(id);
     if (
       !usuario ||
       (!usuario.obtenerPerfil('trabajador') && !usuario.obtenerPerfil('empleador'))

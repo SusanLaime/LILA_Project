@@ -18,10 +18,10 @@ export class ServicioPostulaciones {
     this.#postulaciones = postulaciones;
   }
 
-  postular(usuarioId, ofertaIdSolicitada) {
-    const trabajador = this.#requerirTrabajador(usuarioId);
+    async postular(usuarioId, ofertaIdSolicitada) {
+    const trabajador = await this.#requerirTrabajador(usuarioId);
     const ofertaId = this.#leerId(ofertaIdSolicitada);
-    const oferta = this.#ofertas.buscarPorId(ofertaId);
+    const oferta = await this.#ofertas.buscarPorId(ofertaId);
 
     if (!oferta) {
       throw errorDeNegocio('Oferta no encontrada.', 404);
@@ -49,7 +49,7 @@ export class ServicioPostulaciones {
     }
 
     try {
-      return this.#postulaciones.crear(ofertaId, usuarioId);
+      return await this.#postulaciones.crear(ofertaId, usuarioId);
     } catch (error) {
       if (error.codigo === 'DUPLICADO') {
         throw errorDeNegocio(error.message, 409);
@@ -58,43 +58,43 @@ export class ServicioPostulaciones {
     }
   }
 
-  listarPropias(usuarioId) {
-    this.#requerirTrabajador(usuarioId);
+  async listarPropias(usuarioId) {
+    await this.#requerirTrabajador(usuarioId);
     return this.#postulaciones.listarPorTrabajador(usuarioId);
   }
 
-  retirar(usuarioId, idSolicitado) {
-    this.#requerirTrabajador(usuarioId);
+  async retirar(usuarioId, idSolicitado) {
+    await this.#requerirTrabajador(usuarioId);
     const id = this.#leerId(idSolicitado);
-    const postulacion = this.#postulaciones.buscarPorId(id);
+    const postulacion = await this.#postulaciones.buscarPorId(id);
 
     if (!postulacion || postulacion.trabajadorId !== usuarioId) {
       throw errorDeNegocio('Postulación no encontrada.', 404);
     }
     if (postulacion.estado !== 'retirada') {
-      this.#postulaciones.actualizarEstado(id, 'retirada');
+      await this.#postulaciones.actualizarEstado(id, 'retirada');
     }
     return this.#postulaciones.buscarPorId(id);
   }
 
-  listarParaOferta(usuarioId, ofertaIdSolicitado) {
-    this.#requerirEmpleador(usuarioId);
+  async listarParaOferta(usuarioId, ofertaIdSolicitado) {
+    await this.#requerirEmpleador(usuarioId);
     const ofertaId = this.#leerId(ofertaIdSolicitado);
-    const oferta = this.#ofertas.buscarPorId(ofertaId);
+    const oferta = await this.#ofertas.buscarPorId(ofertaId);
     if (!oferta || oferta.empleadorId !== usuarioId) {
       throw errorDeNegocio('Oferta no encontrada.', 404);
     }
     return this.#postulaciones.listarPorOferta(ofertaId);
   }
 
-  cambiarEstado(usuarioId, idSolicitado, estado) {
-    this.#requerirEmpleador(usuarioId);
+  async cambiarEstado(usuarioId, idSolicitado, estado) {
+    await this.#requerirEmpleador(usuarioId);
     const id = this.#leerId(idSolicitado);
     if (!ESTADOS_GESTIONABLES.has(estado)) {
       throw errorDeNegocio('Selecciona un estado de postulación válido.', 400);
     }
 
-    const postulacion = this.#postulaciones.buscarPorId(id);
+    const postulacion = await this.#postulaciones.buscarPorId(id);
     if (!postulacion || postulacion.empleadorId !== usuarioId) {
       throw errorDeNegocio('Postulación no encontrada.', 404);
     }
@@ -102,12 +102,12 @@ export class ServicioPostulaciones {
       throw errorDeNegocio('La persona retiró esta postulación.', 409);
     }
 
-    this.#postulaciones.actualizarEstado(id, estado);
+    await this.#postulaciones.actualizarEstado(id, estado);
     return this.#postulaciones.buscarPorId(id);
   }
 
-  #requerirTrabajador(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async #requerirTrabajador(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
@@ -117,8 +117,8 @@ export class ServicioPostulaciones {
     return usuario;
   }
 
-  #requerirEmpleador(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async #requerirEmpleador(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }

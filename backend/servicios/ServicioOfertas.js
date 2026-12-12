@@ -23,60 +23,60 @@ export class ServicioOfertas {
     this.#ofertas = ofertas;
   }
 
-  listarActivas() {
+    async listarActivas() {
     return this.#ofertas.listarActivas();
   }
 
-  listarPropias(usuarioId) {
-    this.#requerirEmpleador(usuarioId);
+  async listarPropias(usuarioId) {
+    await this.#requerirEmpleador(usuarioId);
     return this.#ofertas.listarPorEmpleador(usuarioId);
   }
 
-  listarFavoritas(usuarioId) {
-    this.#requerirTrabajador(usuarioId);
+  async listarFavoritas(usuarioId) {
+    await this.#requerirTrabajador(usuarioId);
     return this.#ofertas.listarFavoritas(usuarioId);
   }
 
-  guardarFavorita(usuarioId, idSolicitado) {
-    this.#requerirTrabajador(usuarioId);
+  async guardarFavorita(usuarioId, idSolicitado) {
+    await this.#requerirTrabajador(usuarioId);
     const id = this.#leerId(idSolicitado);
-    const oferta = this.#ofertas.buscarPorId(id);
+    const oferta = await this.#ofertas.buscarPorId(id);
     if (!oferta || oferta.estado !== 'active') {
       throw errorDeNegocio('Oferta no encontrada o no disponible.', 404);
     }
 
-    this.#ofertas.guardarFavorita(usuarioId, id);
+    await this.#ofertas.guardarFavorita(usuarioId, id);
     return { ofertaId: id, guardada: true };
   }
 
-  eliminarFavorita(usuarioId, idSolicitado) {
-    this.#requerirTrabajador(usuarioId);
+  async eliminarFavorita(usuarioId, idSolicitado) {
+    await this.#requerirTrabajador(usuarioId);
     const id = this.#leerId(idSolicitado);
-    this.#ofertas.eliminarFavorita(usuarioId, id);
+    await this.#ofertas.eliminarFavorita(usuarioId, id);
     return { ofertaId: id, guardada: false };
   }
 
-  crear(usuarioId, datos) {
-    this.#requerirEmpleador(usuarioId);
+  async crear(usuarioId, datos) {
+    await this.#requerirEmpleador(usuarioId);
     const oferta = this.#validar(datos);
     return this.#ofertas.crear(usuarioId, oferta);
   }
 
-  cambiarEstado(usuarioId, idSolicitado, estado) {
-    this.#requerirEmpleador(usuarioId);
+  async cambiarEstado(usuarioId, idSolicitado, estado) {
+    await this.#requerirEmpleador(usuarioId);
     const id = this.#leerId(idSolicitado);
     if (estado !== 'active' && estado !== 'paused') {
       throw errorDeNegocio('El estado debe ser active o paused.', 400);
     }
 
-    if (!this.#ofertas.actualizarEstado(id, usuarioId, estado)) {
+    if (!(await this.#ofertas.actualizarEstado(id, usuarioId, estado))) {
       throw errorDeNegocio('Oferta no encontrada.', 404);
     }
     return this.#ofertas.buscarPorId(id);
   }
 
-  #requerirEmpleador(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async #requerirEmpleador(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }
@@ -85,8 +85,8 @@ export class ServicioOfertas {
     }
   }
 
-  #requerirTrabajador(usuarioId) {
-    const usuario = this.#usuarios.buscarPorId(usuarioId);
+  async #requerirTrabajador(usuarioId) {
+    const usuario = await this.#usuarios.buscarPorId(usuarioId);
     if (!usuario) {
       throw errorDeNegocio('Debes iniciar sesión.', 401);
     }

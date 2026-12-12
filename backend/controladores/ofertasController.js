@@ -44,9 +44,9 @@ export class OfertasController {
         )));
   }
 
-  #responder(res, next, estado, casoDeUso) {
+  async #responder(res, next, estado, casoDeUso) {
     try {
-      return res.status(estado).json(casoDeUso());
+      return res.status(estado).json(await casoDeUso());
     } catch (error) {
       if (error.estado) {
         return res.status(error.estado).json({ error: error.message });
