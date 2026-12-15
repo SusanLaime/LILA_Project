@@ -1,3 +1,4 @@
+
 # LILA — Librería Laboral
 
 Plataforma web que conecta a personas que buscan trabajo con empleadores en Bolivia.
@@ -7,12 +8,14 @@ Plataforma web que conecta a personas que buscan trabajo con empleadores en Boli
 1. [¿Qué es LILA?](#qué-es-lila)
 2. [Tecnologías](#tecnologías)
 3. [Cómo ejecutarlo](#cómo-ejecutarlo)
-4. [Estructura del proyecto](#estructura-del-proyecto)
-5. [Arquitectura](#arquitectura)
-6. [Diseño orientado a objetos](#diseño-orientado-a-objetos)
-7. [Patrones de diseño](#patrones-de-diseño)
-8. [Equipo](#equipo)
-9. [Licencia](#licencia)
+4. [Despliegue y acceso público](#despliegue-y-acceso-público)
+5. [Funcionalidades pendientes](#funcionalidades-pendientes)
+6. [Estructura del proyecto](#estructura-del-proyecto)
+7. [Arquitectura](#arquitectura)
+8. [Diseño orientado a objetos](#diseño-orientado-a-objetos)
+9. [Patrones de diseño](#patrones-de-diseño)
+10. [Equipo](#equipo)
+11. [Licencia](#licencia)
 
 ## ¿Qué es LILA?
 
@@ -20,9 +23,9 @@ Plataforma web que conecta a personas que buscan trabajo con empleadores en Boli
 
 - Reúne en un solo lugar trabajos formales, informales, temporales, por proyecto o por servicio, que hoy están dispersos en grupos y canales informales.
 - Una misma cuenta puede ser **trabajador**, **empleador** o ambos.
-- Contraseñas cifradas, sesión segura y perfil propio para cada rol.
+- Las contraseñas se almacenan mediante hash y el sistema utiliza sesiones seguras y perfiles propios para cada rol.
 - El sistema cubre: **registro → inicio de sesión → perfil → ofertas → postulaciones**.
-- Los trabajadores con perfil completo pueden postularse y retirar sus postulaciones; los empleadores administran las ofertas propias y revisan sus postulantes.
+- Los trabajadores con perfil completo pueden postularse y retirar sus postulaciones; los empleadores administran sus propias ofertas y revisan sus postulantes.
 
 ## Tecnologías
 
@@ -30,20 +33,20 @@ Plataforma web que conecta a personas que buscan trabajo con empleadores en Boli
 - **Bases de datos:** SQLite con `node:sqlite` (versión comprobada: 3.54.0, incluida en Node.js) o Azure SQL mediante `mssql` (^12.8.4).
 - **Dependencias de la aplicación:** `express` (^5.3.0), `bcryptjs` (^3.0.3), `jsonwebtoken` (^9.0.3), `mssql` (^12.8.4) y `multer` (^2.5.0).
 - **Pruebas de navegador:** `playwright-core` (^1.49.1); `node:test` viene incluido en Node.js.
-- **Frontend:** HTML, CSS y JavaScript sin frameworks, organizado en clases
+- **Frontend:** HTML, CSS y JavaScript sin frameworks, organizado en clases.
 
 ## Cómo ejecutarlo
 
 ### Prerrequisitos
 
-- [Node.js](https://nodejs.org/) **22.13 o superior** (incluye npm)
-- Git
-- Chrome o Edge instalado (solo para `npm run test:e2e`)
+- [Node.js](https://nodejs.org/) **22.13 o superior** (incluye npm).
+- Git.
+- Chrome o Edge instalado (solo para `npm run test:e2e`).
 
 ### Instalación
 
 ```bash
-git clone --branch feature/azure-sql https://github.com/SusanLaime/LILA_Project.git
+git clone https://github.com/SusanLaime/LILA_Project.git
 cd LILA_Project
 npm install
 ```
@@ -92,11 +95,33 @@ El repositorio no incluye credenciales de demostración: `database/seed.sql` no 
 
 ### Inicio y comprobación
 
+Para iniciar la aplicación, ejecuta:
+
 ```bash
 npm start
 ```
 
-Cuando aparezca `Servidor LILA funcionando en http://localhost:3000`, abre esa dirección en el navegador; debe mostrarse la página de inicio. También puedes verificar la suite automatizada con `npm test`. Para desarrollo, `npm run dev` reinicia el servidor cuando guardas cambios. `npm run test:e2e` ejecuta las pruebas de navegador y requiere Chrome o Edge.
+Cuando aparezca `Servidor LILA funcionando en http://localhost:3000`, abre esa dirección en el navegador; debe mostrarse la página de inicio.
+
+También puedes verificar la suite automatizada con:
+
+```bash
+npm test
+```
+
+Para desarrollo, `npm run dev` reinicia el servidor cuando guardas cambios.
+
+```bash
+npm run dev
+```
+
+Para ejecutar las pruebas de navegador:
+
+```bash
+npm run test:e2e
+```
+
+Este último comando requiere Chrome o Edge.
 
 ### Limpieza
 
@@ -110,9 +135,33 @@ La base se creará de nuevo al siguiente inicio. Esta acción borra todos los da
 
 Si usaste Azure SQL, los datos están en la base remota y no se borran eliminando archivos locales. Elimina únicamente los registros de prueba desde las herramientas de Azure o con autorización del administrador de esa base.
 
+## Despliegue y acceso público
+
+La aplicación LILA se encuentra desplegada en Microsoft Azure, lo que permite acceder al sistema mediante Internet sin necesidad de ejecutar el proyecto localmente.
+
+**Enlace de acceso:**
+
+https://lila-web-hffvd8g4cvbheshg.brazilsouth-01.azurewebsites.net/
+
+El despliegue fue realizado como parte del trabajo colaborativo del equipo. La configuración específica utilizada para su publicación depende del entorno de Azure configurado para el proyecto.
+
+Para comprobar el funcionamiento de la versión publicada, se puede acceder al enlace y verificar que la aplicación carga correctamente y permite realizar las operaciones disponibles.
+
+Para la ejecución local, consultar los pasos de instalación y configuración de este documento.
+
+## Funcionalidades pendientes
+
+Aunque el sistema cuenta con las funcionalidades principales para conectar trabajadores y empleadores, quedaron fuera del alcance de la versión actual las siguientes mejoras:
+
+- **Estadísticas avanzadas:** incorporar información y métricas más completas sobre las ofertas, postulaciones y actividad de los usuarios.
+- **Recuperación de contraseñas:** implementar un mecanismo para que los usuarios puedan recuperar el acceso a sus cuentas.
+- **Verificación de documentos de identidad:** integrar una API que permita verificar los documentos de identidad de los usuarios.
+
+Estas funcionalidades se consideran mejoras futuras y no forman parte de la versión actualmente desplegada.
+
 ## Estructura del proyecto
 
-```
+```text
 LILA_Project/
 ├── backend/
 │   ├── contratos/
@@ -143,7 +192,7 @@ LILA_Project/
 - **tests/**: las pruebas automáticas que revisan que todo funcione.
 - **README.md**: este documento, con el resumen del proyecto.
 
-En la raíz también hay archivos secundarios. `package.json` define los comandos (`npm start`, `npm test`) y las librerías que usa la app. `package-lock.json` guarda la versión exacta de cada librería para que todo el equipo instale lo mismo. `.gitignore` indica qué archivos no se suben al repositorio, y `LICENSE` contiene la licencia del proyecto.
+En la raíz también hay archivos secundarios. `package.json` define los comandos (`npm start`, `npm test`) y las librerías que usa la aplicación. `package-lock.json` guarda la versión exacta de cada librería para que todo el equipo instale lo mismo. `.gitignore` indica qué archivos no se suben al repositorio, y `LICENSE` contiene la licencia del proyecto.
 
 ## Arquitectura
 
@@ -154,7 +203,7 @@ LILA combina cuatro ideas de arquitectura, y cada una responde a una pregunta di
 - **¿Cómo se ordena el código? Tres capas.** La **presentación** muestra la información y recibe las acciones del usuario. La **aplicación** contiene las reglas del negocio. Los **datos** guardan y recuperan la información. Cada capa solo conversa con la de al lado.
 - **¿Cómo se separan responsabilidades? MVC.** La **Vista** es lo que el usuario ve, el **Controlador** recibe sus acciones y decide qué hacer, y el **Modelo** representa los datos y sus reglas. Así, cambiar el diseño de una pantalla no obliga a cambiar la lógica, y al revés.
 
-Además, el sistema aplica **inversión de dependencias**: las reglas del negocio no dependen de herramientas concretas (la base de datos, la librería de cifrado o la de tokens), sino de **contratos** que esas herramientas cumplen. Si mañana se cambia una tecnología, las reglas no se tocan.
+Además, el sistema aplica **inversión de dependencias**: las reglas del negocio no dependen de herramientas concretas (la base de datos, la librería de hash o la de tokens), sino de **contratos** que esas herramientas cumplen. Si mañana se cambia una tecnología, las reglas no se tocan.
 
 ## Diseño orientado a objetos
 
@@ -163,13 +212,14 @@ El sistema está modelado con **programación orientada a objetos**, siguiendo c
 - **Una responsabilidad por clase:** cada clase tiene un solo motivo para cambiar. La que atiende peticiones no guarda datos, y la que guarda datos no decide reglas.
 - **Herencia y polimorfismo:** los perfiles de trabajador y de empleador comparten una base común y cada uno agrega lo suyo. El resto del sistema los trata igual, sin preguntar de qué tipo son. Lo mismo ocurre con las páginas del navegador.
 - **Composición:** un usuario está formado por uno o dos perfiles. Un perfil no existe sin su usuario.
-- **Abstracción:** las partes del sistema se comunican mediante contratos (interfaces), no mediante detalles técnicos. Así, cada pieza puede cambiar o probarse por separado.
+- **Abstracción:** las partes del sistema se comunican mediante contratos (interfaces), no mediante detalles técnicos. Así, cada pieza puede cambiarse o probarse por separado.
 
 El diagrama de clases se preparó antes del incremento de ofertas y postulaciones; las marcas «futuro» pueden no reflejar el código actual. El contrato vigente está en [docs/API.md](docs/API.md) y el flujo en [docs/diagrama-flujo.md](docs/diagrama-flujo.md).
 
 ## Patrones de diseño
 
 LILA aplica 12 patrones y técnicas de diseño que se detallan a continuación:
+
 ### Patrones de arquitectura
 
 1. **Repository:** los repositorios SQLite y Azure encapsulan el acceso a usuarios, ofertas, postulaciones y reseñas; los servicios trabajan con ellos sin depender del motor concreto.
