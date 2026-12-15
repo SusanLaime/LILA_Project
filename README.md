@@ -26,44 +26,89 @@ Plataforma web que conecta a personas que buscan trabajo con empleadores en Boli
 
 ## Tecnologías
 
-- **Backend:** Node.js 22.13+ (ES Modules) con Express 5
-- **Base de datos:** SQLite incorporado en Node (`node:sqlite`); no se instala ningún motor aparte
-- **Seguridad:** bcryptjs (cifrado de contraseñas) y jsonwebtoken (sesión con JWT de 8 horas)
+- **Backend:** Node.js 22.13 o superior (ES Modules) con Express 5. Versiones del entorno comprobado: Node.js 26.13.0 y npm 11.20.0.
+- **Bases de datos:** SQLite con `node:sqlite` (versión comprobada: 3.54.0, incluida en Node.js) o Azure SQL mediante `mssql` (^12.8.4).
+- **Dependencias de la aplicación:** `express` (^5.3.0), `bcryptjs` (^3.0.3), `jsonwebtoken` (^9.0.3), `mssql` (^12.8.4) y `multer` (^2.5.0).
+- **Pruebas de navegador:** `playwright-core` (^1.49.1); `node:test` viene incluido en Node.js.
 - **Frontend:** HTML, CSS y JavaScript sin frameworks, organizado en clases
-- **Pruebas:** `node:test` (incluido en Node) y playwright-core para las pruebas en el navegador
 
 ## Cómo ejecutarlo
 
 ### Prerrequisitos
 
-- [Node.js](https://nodejs.org/) **22.13 o superior** (incluye `npm`)
+- [Node.js](https://nodejs.org/) **22.13 o superior** (incluye npm)
 - Git
 - Chrome o Edge instalado (solo para `npm run test:e2e`)
 
 ### Instalación
 
 ```bash
-git clone https://github.com/SusanLaime/LILA_Project.git
+git clone --branch feature/azure-sql https://github.com/SusanLaime/LILA_Project.git
 cd LILA_Project
 npm install
 ```
 
-Crea un archivo `.env` en la raíz del proyecto:
+El repositorio incluye `package-lock.json` para instalar las versiones bloqueadas de las dependencias.
 
-```
-PORT=3000                   # puerto del servidor (opcional, por defecto 3000)
-DB_PATH=database/lila.db    # archivo SQLite (opcional, se crea al arrancar)
-JWT_SECRET=cambia-esta-clave  # obligatorio: sin esta clave el servidor no arranca
-```
+### Variables de entorno
 
-### Comandos
+Crea un archivo `.env` en la raíz del proyecto. Para generar una clave aleatoria para `JWT_SECRET`, ejecuta:
 
 ```bash
-npm start          # Arranca el servidor con .env; abrir http://localhost:3000
-npm run dev        # Igual que start, pero reinicia solo al guardar cambios
-npm test           # Corre todas las pruebas automatizadas con una base en memoria
-npm run test:e2e   # Abre las páginas reales en Chrome o Edge y prueba el recorrido
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
+
+#### Ejecución local con SQLite
+
+Deja `DB_SERVER` sin configurar para usar SQLite local. Copia el resultado generado como valor de `JWT_SECRET`:
+
+```dotenv
+PORT=3000
+DB_PATH=database/lila.db
+JWT_SECRET=REEMPLAZA_POR_LA_CLAVE_ALEATORIA_GENERADA
+```
+
+`JWT_SECRET` es obligatoria. `PORT` (por defecto `3000`) y `DB_PATH` (por defecto `database/lila.db`) son opcionales. La base SQLite y sus tablas se crean al iniciar la aplicación.
+
+#### Conexión a Azure SQL
+
+Si configuras `DB_SERVER`, la aplicación usa Azure SQL en lugar de SQLite. En `.env`, configura las cuatro variables siguientes con los valores de tu servidor y añade también `JWT_SECRET`:
+
+```dotenv
+DB_SERVER=tu-servidor.database.windows.net
+DB_NAME=nombre_de_la_base
+DB_USER=usuario_de_la_base
+DB_PASSWORD=tu_contraseña
+JWT_SECRET=REEMPLAZA_POR_LA_CLAVE_ALEATORIA_GENERADA
+```
+
+No publiques ni compartas `JWT_SECRET` ni las credenciales de Azure SQL. El archivo `.env` está excluido del repositorio. Al usar Azure SQL, `DB_PATH` no se utiliza.
+
+Para conectarte a Azure SQL necesitas acceso a un servidor y base de datos configurados, y que sus reglas de red permitan la conexión desde tu equipo. Si no tienes esas credenciales, deja `DB_SERVER` sin configurar y usa SQLite local.
+
+### Datos de prueba
+
+El repositorio no incluye credenciales de demostración: `database/seed.sql` no inserta usuarios. Con una base SQLite nueva, crea una cuenta con datos ficticios desde la opción de registro. Si usas Azure SQL, las cuentas existentes dependen de esa base de datos; no se proporcionan aquí credenciales para ellas.
+
+### Inicio y comprobación
+
+```bash
+npm start
+```
+
+Cuando aparezca `Servidor LILA funcionando en http://localhost:3000`, abre esa dirección en el navegador; debe mostrarse la página de inicio. También puedes verificar la suite automatizada con `npm test`. Para desarrollo, `npm run dev` reinicia el servidor cuando guardas cambios. `npm run test:e2e` ejecuta las pruebas de navegador y requiere Chrome o Edge.
+
+### Limpieza
+
+Detén el servidor con `Ctrl+C` en la terminal donde ejecutaste `npm start`. Si usaste SQLite y solo quieres borrar datos de prueba, elimina `database/lila.db` después de detener el servidor:
+
+```bash
+node -e "require('node:fs').rmSync('database/lila.db', { force: true })"
+```
+
+La base se creará de nuevo al siguiente inicio. Esta acción borra todos los datos guardados en ese archivo. Si `DB_PATH` apunta a otro archivo, elimina ese archivo en su lugar.
+
+Si usaste Azure SQL, los datos están en la base remota y no se borran eliminando archivos locales. Elimina únicamente los registros de prueba desde las herramientas de Azure o con autorización del administrador de esa base.
 
 ## Estructura del proyecto
 
@@ -92,7 +137,7 @@ LILA_Project/
 ```
 
 - **backend/**: el servidor que recibe las peticiones, aplica las reglas del negocio y guarda los datos.
-- **database/**: la estructura de las tablas y los datos de prueba.
+- **database/**: el esquema SQL y la semilla; la base SQLite local se crea al iniciar.
 - **docs/**: la documentación del proyecto.
 - **frontend/**: las pantallas, estilos y lógica que el usuario ve y usa en el navegador.
 - **tests/**: las pruebas automáticas que revisan que todo funcione.
@@ -104,7 +149,7 @@ En la raíz también hay archivos secundarios. `package.json` define los comando
 
 LILA combina cuatro ideas de arquitectura, y cada una responde a una pregunta distinta:
 
-- **¿Cómo se despliega? Monolítica modular.** Todo el sistema funciona como una sola aplicación, con una sola base de datos. Es más simple de construir, probar y poner en marcha que varios servicios separados. Por dentro, el código está dividido en módulos con responsabilidades claras, lo que permite repartir el trabajo entre el equipo.
+- **¿Cómo se despliega? Monolítica modular.** Todo el sistema funciona como una sola aplicación y usa SQLite local o Azure SQL según la configuración. Es más simple de construir, probar y poner en marcha que varios servicios separados. Por dentro, el código está dividido en módulos con responsabilidades claras, lo que permite repartir el trabajo entre el equipo.
 - **¿Cómo se comunican sus partes? Cliente-servidor con API REST.** El navegador (cliente) pide información y el servidor la procesa y responde. Cada recurso tiene una dirección, cada acción usa un método HTTP y los datos viajan en formato JSON. Toda la lógica sensible se ejecuta en el servidor, porque lo que envía el cliente no se considera confiable.
 - **¿Cómo se ordena el código? Tres capas.** La **presentación** muestra la información y recibe las acciones del usuario. La **aplicación** contiene las reglas del negocio. Los **datos** guardan y recuperan la información. Cada capa solo conversa con la de al lado.
 - **¿Cómo se separan responsabilidades? MVC.** La **Vista** es lo que el usuario ve, el **Controlador** recibe sus acciones y decide qué hacer, y el **Modelo** representa los datos y sus reglas. Así, cambiar el diseño de una pantalla no obliga a cambiar la lógica, y al revés.
@@ -127,7 +172,7 @@ El diagrama de clases se preparó antes del incremento de ofertas y postulacione
 LILA aplica 12 patrones y técnicas de diseño que se detallan a continuación:
 ### Patrones de arquitectura
 
-1. **Repository:** `RepositorioUsuariosSqlite` concentra todo el SQL de usuarios y perfiles, y los servicios solo le piden buscar o guardar sin saber que debajo hay SQLite.
+1. **Repository:** los repositorios SQLite y Azure encapsulan el acceso a usuarios, ofertas, postulaciones y reseñas; los servicios trabajan con ellos sin depender del motor concreto.
 2. **Inyección de dependencias:** `server.js` crea todas las piezas concretas y se las pasa a cada clase por su constructor, en vez de que cada una las cree.
 
 ### Principios de orientación a objetos
@@ -143,7 +188,7 @@ LILA aplica 12 patrones y técnicas de diseño que se detallan a continuación:
 8. **Template Method:** `Pagina.iniciar()` define cómo arranca toda página y cada página hija solo completa `alCargar()`.
 9. **Facade:** `ClienteApi` ofrece a las páginas `get`, `post` y `put`, y oculta el token, el formato JSON y el manejo de errores de conexión.
 10. **Chain of Responsibility:** en `/api/perfil`, el middleware de Express `MiddlewareSesion` revisa el token y corta con 401 o deja pasar la petición al controlador.
-11. **Singleton (a nivel de módulo):** `db.js` abre una única conexión a SQLite y la exporta para que todo el backend la comparta.
+11. **Conexión compartida:** en modo SQLite, `db.js` comparte una conexión; en modo Azure SQL, `db_azure.js` crea un pool compartido por los repositorios.
 12. **Observer:** las páginas se suscriben con `addEventListener` a los eventos del navegador (clics, envíos, cambios) y reaccionan cuando ocurren.
 
 ## Equipo
