@@ -65,6 +65,70 @@ if (!nombresColumnas.has('edad')) {
   db.exec('ALTER TABLE usuarios ADD COLUMN edad INTEGER');
 }
 
+// Migración de disponibilidad y columnas del CV en perfiles de trabajador.
+const columnasTrabajador = db.prepare(
+  'PRAGMA table_info(perfiles_trabajador)'
+).all();
+const nombresTrabajador = new Set(
+  columnasTrabajador.map(columna => columna.name)
+);
+
+const columnasPerfilTrabajador = [
+  ['profesion', 'TEXT'],
+  [
+    'disponibilidad',
+    `TEXT CHECK (
+      disponibilidad IS NULL OR
+      disponibilidad IN (
+        'Tiempo completo', 'Tiempo parcial', 'Por proyecto', 'Por servicio'
+      )
+    )`
+  ],
+  ['cv_nombre', 'TEXT'],
+  ['cv_ruta', 'TEXT'],
+  ['cv_tipo', 'TEXT'],
+  ['cv_tamano', 'INTEGER'],
+  ['cv_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasPerfilTrabajador) {
+  if (!nombresTrabajador.has(nombre)) {
+    db.exec(`ALTER TABLE perfiles_trabajador ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
+if (!nombresColumnas.has('correo')) {
+  db.exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+}
+
+const columnasFotoPerfil = [
+  ['foto_nombre', 'TEXT'],
+  ['foto_ruta', 'TEXT'],
+  ['foto_tipo', 'TEXT'],
+  ['foto_tamano', 'INTEGER'],
+  ['foto_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasFotoPerfil) {
+  if (!nombresColumnas.has(nombre)) {
+    db.exec(`ALTER TABLE usuarios ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
+const columnasDocumentoIdentidad = [
+  ['documento_identidad_nombre', 'TEXT'],
+  ['documento_identidad_ruta', 'TEXT'],
+  ['documento_identidad_tipo', 'TEXT'],
+  ['documento_identidad_tamano', 'INTEGER'],
+  ['documento_identidad_actualizado_en', 'TEXT']
+];
+
+for (const [nombre, tipo] of columnasDocumentoIdentidad) {
+  if (!nombresColumnas.has(nombre)) {
+    db.exec(`ALTER TABLE usuarios ADD COLUMN ${nombre} ${tipo}`);
+  }
+}
+
 // 7. Cargar datos de prueba si no existen usuarios
 const resultado = db.prepare(
   'SELECT COUNT(*) AS total FROM usuarios'

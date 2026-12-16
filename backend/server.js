@@ -7,7 +7,8 @@ import express from 'express';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
-import db from './db.js';
+//import db from './db.js';
+
 import { validarConfiguracionJwt } from './seguridad.js';
 
 import { RepositorioUsuariosSqlite } from './infraestructura/RepositorioUsuariosSqlite.js';
@@ -15,10 +16,19 @@ import { HasheadorBcrypt } from './infraestructura/HasheadorBcrypt.js';
 import { TokensJwt } from './infraestructura/TokensJwt.js';
 import { ServicioAuth } from './servicios/ServicioAuth.js';
 import { ServicioPerfil } from './servicios/ServicioPerfil.js';
+import { ServicioResenas } from './servicios/ServicioResenas.js';
 import { MiddlewareSesion } from './controladores/MiddlewareSesion.js';
 import { RegistroController } from './controladores/registroController.js';
 import { LoginController } from './controladores/loginController.js';
 import { PerfilController } from './controladores/perfilController.js';
+import { OfertasController } from './controladores/ofertasController.js';
+import { PostulacionesController } from './controladores/postulacionesController.js';
+import { ResenasController } from './controladores/ResenasController.js';
+import { RepositorioOfertasSqlite } from './infraestructura/RepositorioOfertasSqlite.js';
+import { RepositorioPostulacionesSqlite } from './infraestructura/RepositorioPostulacionesSqlite.js';
+import { RepositorioResenasSqlite } from './infraestructura/RepositorioResenasSqlite.js';
+import { ServicioOfertas } from './servicios/ServicioOfertas.js';
+import { ServicioPostulaciones } from './servicios/ServicioPostulaciones.js';
 
 // =====================================================================
 // RAÍZ DE COMPOSICIÓN
@@ -26,13 +36,50 @@ import { PerfilController } from './controladores/perfilController.js';
 
 // Este es el ÚNICO lugar que conoce las clases concretas: crea cada pieza
 // y se la pasa por el constructor a quien la necesita (inyección de dependencias).
-const usuarios = new RepositorioUsuariosSqlite(db);
+//const usuarios = new RepositorioUsuariosSqlite(db); NO MORE USED
+let usuarios;
+let repositorioOfertas;
+let repositorioPostulaciones;
+let repositorioResenas;
+
+if (process.env.DB_SERVER) {
+  const { conectarAzure } = await import('./db_azure.js');
+  const { RepositorioUsuariosAzure } = await import('./infraestructura/RepositorioUsuariosAzure.js');
+  const { RepositorioOfertasAzure } = await import('./infraestructura/RepositorioOfertasAzure.js');
+  const { RepositorioPostulacionesAzure } = await import('./infraestructura/RepositorioPostulacionesAzure.js');
+  const { RepositorioResenasAzure } = await import('./infraestructura/RepositorioResenasAzure.js');
+
+  const conexion = await conectarAzure();
+  usuarios = new RepositorioUsuariosAzure(conexion);
+  repositorioOfertas = new RepositorioOfertasAzure(conexion);
+  repositorioPostulaciones = new RepositorioPostulacionesAzure(conexion);
+  repositorioResenas = new RepositorioResenasAzure(conexion);
+} else {
+  const { default: db } = await import('./db.js');
+  usuarios = new RepositorioUsuariosSqlite(db);
+  repositorioOfertas = new RepositorioOfertasSqlite(db);
+  repositorioPostulaciones = new RepositorioPostulacionesSqlite(db);
+  repositorioResenas = new RepositorioResenasSqlite(db);
+}
 const hasheador = new HasheadorBcrypt();
 const tokens = new TokensJwt();
 
 const servicioAuth = new ServicioAuth({ usuarios, hasheador, tokens });
 const servicioPerfil = new ServicioPerfil({ usuarios });
 const middlewareSesion = new MiddlewareSesion(tokens);
+const servicioOfertas = new ServicioOfertas({
+  usuarios,
+  ofertas: repositorioOfertas
+});
+const servicioPostulaciones = new ServicioPostulaciones({
+  usuarios,
+  ofertas: repositorioOfertas,
+  postulaciones: repositorioPostulaciones
+});
+const servicioResenas = new ServicioResenas({
+  usuarios,
+  resenas: repositorioResenas
+});
 
 // =====================================================================
 // CONFIGURACIÓN DE DIRECTORIOS
@@ -81,6 +128,19 @@ app.use('/api/login', new LoginController(servicioAuth).router);
 
 // Perfil del usuario autenticado
 app.use('/api/perfil', new PerfilController(servicioPerfil, middlewareSesion).router);
+app.use('/api/perfil', new ResenasController(
+  servicioResenas,
+  middlewareSesion
+).router);
+
+// Ofertas: públicas para consultar; las acciones de empleador requieren sesión.
+app.use('/api/ofertas', new OfertasController(servicioOfertas, middlewareSesion).router);
+
+// Postulaciones: requieren sesión y autorización por rol/propiedad.
+app.use('/api', new PostulacionesController(
+  servicioPostulaciones,
+  middlewareSesion
+).router);
 
 // =====================================================================
 // RUTA PRINCIPAL

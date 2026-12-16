@@ -39,6 +39,14 @@ dbAnterior.exec(`
     'Empleador Prueba', '1234568', '70000002', 'hash', 'empleador',
     'Santa Cruz', '2026-01-02'
   );
+  CREATE TABLE perfiles_trabajador (
+    usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+    ciudad TEXT,
+    habilidades TEXT,
+    experiencia TEXT,
+    genero TEXT,
+    edad INTEGER
+  );
 `);
 dbAnterior.close();
 
@@ -51,6 +59,15 @@ after(() => {
 });
 
 test('migra roles y perfiles existentes sin perder sus datos', () => {
+  const columnasUsuarios = db.prepare(
+    'PRAGMA table_info(usuarios)'
+  ).all().map(({ name }) => name);
+  assert.ok(columnasUsuarios.includes('correo'));
+  assert.equal(
+    db.prepare('SELECT correo FROM usuarios WHERE id = 1').get().correo,
+    null
+  );
+
   const roles = db.prepare(`
     SELECT usuario_id, rol
     FROM usuario_roles
@@ -69,6 +86,23 @@ test('migra roles y perfiles existentes sin perder sus datos', () => {
   assert.equal(perfilTrabajador.ciudad, 'La Paz');
   assert.equal(perfilTrabajador.habilidades, 'Ventas');
   assert.equal(perfilTrabajador.experiencia, 'Un año');
+  const columnasTrabajador = db.prepare(
+    'PRAGMA table_info(perfiles_trabajador)'
+  ).all().map(({ name }) => name);
+  assert.ok(columnasTrabajador.includes('profesion'));
+  assert.ok(columnasTrabajador.includes('disponibilidad'));
+  assert.equal(
+    db.prepare(
+      'SELECT profesion FROM perfiles_trabajador WHERE usuario_id = 1'
+    ).get().profesion,
+    null
+  );
+  assert.equal(
+    db.prepare(
+      'SELECT disponibilidad FROM perfiles_trabajador WHERE usuario_id = 1'
+    ).get().disponibilidad,
+    null
+  );
   assert.equal(
     db.prepare(`
       SELECT ciudad

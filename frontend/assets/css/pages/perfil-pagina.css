@@ -262,6 +262,75 @@ main.perfil-page {
 
 }
 
+.perfil-page .lp-postulaciones > .lp-tarjeta {
+    display: grid;
+    gap: 16px;
+}
+
+.perfil-page .lp-postulaciones .lp-datos-encabezado {
+    margin-bottom: 0;
+}
+
+.perfil-page .lp-postulaciones-lista {
+    display: grid;
+    gap: 14px;
+}
+
+.perfil-page .lp-postulacion-item {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid #e4dced;
+    border-radius: 14px;
+    background: #fcfaff;
+}
+
+.perfil-page .lp-postulacion-encabezado {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.perfil-page .lp-postulacion-encabezado h3 {
+    color: #30234a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.perfil-page .lp-postulacion-estado {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #eee8f8;
+    color: #563279;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.perfil-page .lp-postulacion-estado.estado-aceptada {
+    background: #e5f5e9;
+    color: #287445;
+}
+
+.perfil-page .lp-postulacion-estado.estado-rechazada,
+.perfil-page .lp-postulacion-estado.estado-retirada {
+    background: #fff0f2;
+    color: #a52b55;
+}
+
+.perfil-page .lp-postulacion-empresa {
+    color: #5b4b8a;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.perfil-page .lp-postulacion-datos,
+.perfil-page .lp-postulacion-item small {
+    color: #6d6b7c;
+    font-size: 12px;
+}
+
 .perfil-page .lp-salir {
 
     margin-top: auto;
@@ -354,6 +423,8 @@ main.perfil-page {
 
 .perfil-page .lp-chip-inicial {
 
+    position: relative;
+
     flex-shrink: 0;
 
     width: 38px;
@@ -375,6 +446,17 @@ main.perfil-page {
     background: var(--morado);
 
     border: 2px solid var(--lila);
+
+    overflow: hidden;
+
+}
+
+.perfil-page .lp-chip-inicial img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 
 }
 
@@ -505,6 +587,32 @@ main.perfil-page {
 .perfil-page .lp-banner .profile-name {
 
     display: inline;
+    color: #fff;
+    font-size: inherit;
+
+}
+
+.perfil-page .lp-verificado-icono {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    margin-left: 6px;
+    vertical-align: middle;
+    color: #218838;
+}
+
+.perfil-page .lp-verificado-icono[hidden] {
+    display: none;
+}
+
+.perfil-page .lp-verificado-icono svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 
     margin: 0;
 
@@ -522,6 +630,30 @@ main.perfil-page {
 
     opacity: 0.9;
 
+}
+
+.perfil-page .lp-perfil-publico {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color .2s, color .2s;
+}
+
+.perfil-page .lp-perfil-publico:hover {
+    background: #fff;
+    color: #5b4b8a;
+}
+
+.perfil-page .lp-perfil-publico[hidden] {
+    display: none;
 }
 
 .perfil-page .lp-banner-avatar {
@@ -546,6 +678,11 @@ main.perfil-page {
 
     border: 5px solid rgba(255, 255, 255, 0.45);
 
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    appearance: none;
+
 }
 
 .perfil-page .lp-banner-avatar svg {
@@ -554,6 +691,58 @@ main.perfil-page {
 
     height: 70%;
 
+}
+
+.perfil-page .lp-banner-foto {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+}
+
+.perfil-page .lp-banner-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.perfil-page .lp-foto-acciones {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.perfil-page .lp-foto-boton {
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.perfil-page .lp-foto-boton:hover {
+    background: rgba(255, 255, 255, .28);
+}
+
+.perfil-page .lp-foto-boton:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.perfil-page .lp-foto-eliminar {
+    background: rgba(94, 29, 67, .25);
+}
+
+.perfil-page #foto-perfil-mensaje {
+    min-height: 16px;
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
 }
 
 /** ---------- Rejilla principal ---------- */
@@ -1148,6 +1337,10 @@ main.perfil-page {
 
     }
 
+    .perfil-page .lp-datos-grid .lp-campo-profesion {
+        grid-column: 1 / -1;
+    }
+
     .perfil-page .lp-datos-card .perfil-campo {
 
         min-width: 0;
@@ -1474,6 +1667,85 @@ main.perfil-page {
 
         font-size: 12px;
 
+    }
+
+    /** CV PDF */
+
+    .perfil-page .lp-cv {
+        grid-column: 1 / -1;
+    }
+
+    .perfil-page .lp-cv-acciones {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .perfil-page #cv-archivo {
+        flex: 1 1 220px;
+        min-width: 0;
+        color: #6d5a88;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .perfil-page .lp-cv-boton {
+        min-height: 38px;
+        padding: 8px 14px;
+        border: 1px solid #d2c2e5;
+        border-radius: 9px;
+        background: #f2edfa;
+        color: #563279;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .perfil-page .lp-cv-boton:hover {
+        border-color: #9b74bd;
+        background: #e9ddf8;
+    }
+
+    .perfil-page .lp-cv-boton:disabled {
+        cursor: wait;
+        opacity: .65;
+    }
+
+    .perfil-page .lp-verificacion-instrucciones {
+        padding-left: 22px;
+        color: #6d5a88;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .perfil-page .lp-verificacion-form {
+        display: grid;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    .perfil-page .lp-verificacion-form label,
+    .perfil-page #documento-identidad-estado {
+        color: #6d5a88;
+        font-size: 12px;
+    }
+
+    .perfil-page #documento-identidad {
+        max-width: 100%;
+        color: #6d5a88;
+        font-size: 12px;
+    }
+
+    .perfil-page #verificacion-mensaje {
+        margin: 0;
+        font-size: 12px;
+    }
+
+    .perfil-page .lp-cv-eliminar {
+        border-color: #e6b6c5;
+        background: #fff6f8;
+        color: #a52b55;
     }
 
     /** Botones */

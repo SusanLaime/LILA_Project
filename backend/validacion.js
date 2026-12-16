@@ -98,6 +98,17 @@ export function validarPerfil(datos) {
 
   const errores = [];
 
+  if (
+    datos.profesion !== undefined &&
+    datos.profesion !== null &&
+    (
+      typeof datos.profesion !== 'string' ||
+      datos.profesion.trim().length > 80
+    )
+  ) {
+    errores.push('La profesión debe ser texto de máximo 80 caracteres.');
+  }
+
   const campos = [
     ['ciudad', 60],
     ['habilidades', 300],
@@ -112,6 +123,35 @@ export function validarPerfil(datos) {
       errores.push(
         `El campo ${campo} debe ser texto de máximo ${maximo} caracteres.`
       );
+    }
+
+    const disponibilidadesPermitidas = [
+      'Tiempo completo',
+      'Tiempo parcial',
+      'Por proyecto',
+      'Por servicio'
+    ];
+    if (
+      datos.disponibilidad !== undefined &&
+      datos.disponibilidad !== null &&
+      datos.disponibilidad !== '' &&
+      !disponibilidadesPermitidas.includes(datos.disponibilidad)
+    ) {
+      errores.push('Selecciona una disponibilidad válida.');
+    }
+  }
+
+  if (datos.correo !== undefined && datos.correo !== null) {
+    if (typeof datos.correo !== 'string') {
+      errores.push('El correo debe ser texto.');
+    } else {
+      const correo = datos.correo.trim();
+      if (
+        correo.length > 254 ||
+        (correo !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))
+      ) {
+        errores.push('Ingresa un correo válido de máximo 254 caracteres.');
+      }
     }
   }
 

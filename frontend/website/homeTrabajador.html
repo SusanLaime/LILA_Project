@@ -67,6 +67,7 @@
                             <p class="worker-profile-progress-status" id="worker-profile-progress-status" role="status">Cargando progreso...</p>
                         </div>
                         <a href="/frontend/website/perfil.html">Completar mi perfil</a>
+                        <a href="/frontend/website/misPostulaciones.html">Mis postulaciones</a>
                     </div>
                     <div class="worker-checks">
                         <h2>Filtros</h2>
@@ -100,7 +101,7 @@
                         </label>
                         <p>Revisa los detalles y postúlate a la oportunidad que más te interese.</p>
                     </header>
-                    <div class="offer-grid">
+                    <div class="offer-grid" hidden>
                     <article class="offer-card" data-area="gastronomia" data-city="Cochabamba" data-modality="tiempo-parcial" data-type="formal" data-published="4" data-employer="Restaurante Sazón Local" data-deadline="30 de noviembre de 2026" data-experience="No requiere experiencia previa" data-skills="Organización, trabajo en equipo y responsabilidad" data-description="Apoya en la preparación de alimentos, mantén organizada el área de trabajo y sigue las indicaciones del equipo de cocina." data-requirements="Disponibilidad de medio tiempo y compromiso con las normas de higiene.">
                         <span class="role-label">Tiempo parcial</span>
                         <h3>Ayudante de cocina</h3>
@@ -191,8 +192,10 @@
                 <p id="modal-offer-skills"></p>
             </div>
             <div class="offer-modal-actions">
-                <a class="home-primary-button" href="/frontend/auth/register.html">Postularme</a>
+                <button class="home-primary-button" id="apply-button" type="button">Postularme</button>
+                <p id="apply-message" role="status" aria-live="polite"></p>
                 <button class="offer-save-button" id="offer-save-button" type="button" aria-pressed="false">♡ Guardar oferta</button>
+                <p id="favorite-message" role="status" aria-live="polite"></p>
             </div>
         </div>
     </div>
@@ -200,17 +203,25 @@
     <script type="module">
         import { initFooter, initHeader } from '../assets/js/components.js?v=5';
         import { pedirApi } from '../assets/js/api.js';
-        import { CATEGORIAS, obtenerEstados, obtenerOfertas, normalizarTexto } from '../assets/js/ofertas.js';
+        import { CATEGORIAS, normalizarTexto } from '../assets/js/ofertas.js';
         import { obtenerToken } from '../assets/js/sesion.js';
         await initHeader('', 'trabajador');
         initFooter();
 
+        const token = obtenerToken();
+        const hasSession = Boolean(token);
         const areaFilter = document.getElementById('area-filter');
         const cityFilter = document.getElementById('city-filter');
         const searchInput = document.getElementById('job-search');
         const sortFilter = document.getElementById('sort-filter');
         const offerGrid = document.querySelector('.offer-grid');
         const emptyState = document.getElementById('worker-empty');
+        const applyButton = document.getElementById('apply-button');
+        const applyMessage = document.getElementById('apply-message');
+        const applicationsByOffer = new Map();
+        const favoriteOfferIds = new Set();
+        let favoriteLoadError = '';
+        let selectedOfferId = null;
         const modalityLabels = {
             'tiempo-completo': 'Tiempo completo',
             'tiempo-parcial': 'Tiempo parcial',
@@ -219,38 +230,39 @@
         };
 
         function crearTarjetaOferta(oferta) {
-            const area = oferta.category === 'marketing' ? 'diseno' : oferta.category;
-            const modality = normalizarTexto(oferta.type);
-            const employerName = 'Empleador LILA';
+            const area = oferta.categoria === 'marketing' ? 'diseno' : oferta.categoria;
+            const modality = normalizarTexto(oferta.modalidad);
+            const employerName = oferta.empleador;
             const card = document.createElement('article');
             card.className = 'offer-card';
+            card.dataset.id = String(oferta.id);
             card.dataset.area = area;
-            card.dataset.city = oferta.city || normalizarTexto(oferta.location);
+            card.dataset.city = normalizarTexto(oferta.ubicacion);
             card.dataset.modality = modality;
-            card.dataset.type = oferta.employmentType === 'no-formal' ? 'no-formal' : 'formal';
-            card.dataset.category = oferta.category;
-            card.dataset.published = String(oferta.createdAt);
+            card.dataset.type = oferta.tipoEmpleo;
+            card.dataset.category = oferta.categoria;
+            card.dataset.published = String(Date.parse(oferta.creadaEn.replace(' ', 'T') + 'Z'));
             card.dataset.employer = employerName;
             card.dataset.deadline = 'No especificada';
             card.dataset.experience = 'No especificada';
             card.dataset.skills = 'Consulta los requisitos con el empleador.';
-            card.dataset.description = oferta.description;
+            card.dataset.description = oferta.descripcion;
             card.dataset.requirements = 'Consulta los requisitos con el empleador.';
-            card.dataset.location = oferta.location;
+            card.dataset.location = oferta.ubicacion;
 
             const label = document.createElement('span');
             label.className = 'role-label';
-            label.textContent = modalityLabels[modality] || oferta.type;
+            label.textContent = modalityLabels[modality] || oferta.modalidad;
             const title = document.createElement('h3');
-            title.textContent = oferta.title;
+            title.textContent = oferta.titulo;
             const description = document.createElement('p');
-            description.textContent = oferta.description;
+            description.textContent = oferta.descripcion;
             const meta = document.createElement('div');
             meta.className = 'offer-meta';
             const location = document.createElement('span');
-            location.textContent = oferta.location;
+            location.textContent = oferta.ubicacion;
             const pay = document.createElement('span');
-            pay.textContent = oferta.pay;
+            pay.textContent = oferta.pago;
             meta.append(location, pay);
 
             const footer = document.createElement('div');
@@ -289,12 +301,27 @@
             return card;
         }
 
-        const storedStates = obtenerEstados();
-        obtenerOfertas()
-            .filter(oferta => storedStates[oferta.id] !== 'paused')
-            .forEach(oferta => offerGrid.prepend(crearTarjetaOferta(oferta)));
+        offerGrid.replaceChildren();
+        const respuestaOfertas = await pedirApi('/api/ofertas');
+        if (respuestaOfertas.ok && Array.isArray(respuestaOfertas.datos)) {
+            respuestaOfertas.datos.forEach(oferta =>
+                offerGrid.append(crearTarjetaOferta(oferta)));
+            offerGrid.hidden = respuestaOfertas.datos.length === 0;
+        } else {
+            emptyState.textContent =
+                respuestaOfertas.datos?.error || 'No se pudieron cargar las ofertas.';
+        }
 
         const offers = Array.from(offerGrid.querySelectorAll('.offer-card'));
+        if (token) {
+            const favoritas = await pedirApi('/api/ofertas/favoritas', { token });
+            if (favoritas.ok && Array.isArray(favoritas.datos)) {
+                favoritas.datos.forEach(id => favoriteOfferIds.add(Number(id)));
+            } else {
+                favoriteLoadError =
+                    favoritas.datos?.error || 'No se pudieron cargar tus favoritos.';
+            }
+        }
         const workerCities = new Map(
             Array.from(cityFilter.options)
                 .filter(option => option.value !== 'todas')
@@ -317,9 +344,6 @@
         const modalityFilters = document.querySelectorAll('.modality-filter');
         const typeFilters = document.querySelectorAll('.type-filter');
         const backToTop = document.querySelector('.back-to-top');
-        const token = obtenerToken();
-        const hasSession = Boolean(token);
-
         const profileProgress = document.querySelector('.worker-profile-progress');
         const profilePercentage = document.getElementById('worker-profile-percentage');
         const profileProgressBar = profileProgress.querySelector('[role="progressbar"]');
@@ -332,7 +356,7 @@
                 return;
             }
 
-            const resultado = await pedirApi('/api/perfil', { token });
+            const resultado = await pedirApi('/api/perfil?rol=trabajador', { token });
 
             if (!resultado.ok) {
                 profileProgressStatus.textContent =
@@ -346,9 +370,7 @@
                 return;
             }
 
-            const campos = resultado.datos.rol === 'empleador'
-                ? ['ciudad', 'genero', 'edad']
-                : ['ciudad', 'genero', 'edad', 'habilidades', 'experiencia'];
+            const campos = ['ciudad', 'genero', 'edad', 'habilidades', 'experiencia'];
             const completos = campos.filter(campo =>
                 Boolean(resultado.datos[campo] && String(resultado.datos[campo]).trim())
             ).length;
@@ -362,6 +384,16 @@
         }
 
         cargarProgresoPerfil();
+
+        async function cargarPostulacionesExistentes() {
+            if (!token) return;
+            const resultado = await pedirApi('/api/postulaciones/mias', { token });
+            if (!resultado.ok || !Array.isArray(resultado.datos)) return;
+            resultado.datos.forEach(postulacion =>
+                applicationsByOffer.set(postulacion.ofertaId, postulacion));
+        }
+
+        await cargarPostulacionesExistentes();
 
         document.querySelectorAll('[data-publisher-profile]').forEach(profile => {
             if (hasSession) {
@@ -381,6 +413,7 @@
         const offerModal = document.getElementById('offer-modal');
         const offerModalClose = document.getElementById('offer-modal-close');
         const offerSaveButton = document.getElementById('offer-save-button');
+        const favoriteMessage = document.getElementById('favorite-message');
         const offerModalFields = {
             area: document.getElementById('modal-offer-area'),
             title: document.getElementById('modal-offer-title'),
@@ -393,6 +426,13 @@
         };
 
         function openOfferModal(offer) {
+            selectedOfferId = Number(offer.dataset.id);
+            const isSaved = favoriteOfferIds.has(selectedOfferId);
+            offerSaveButton.setAttribute('aria-pressed', String(isSaved));
+            offerSaveButton.textContent = isSaved
+                ? '♥ Oferta guardada'
+                : '♡ Guardar oferta';
+            favoriteMessage.textContent = favoriteLoadError;
             const title = offer.querySelector('h3').textContent;
             const meta = Array.from(offer.querySelectorAll('.offer-meta span')).map(item => item.textContent);
             const category = offer.dataset.area === 'diseno' ? 'marketing' : offer.dataset.area;
@@ -415,6 +455,18 @@
             offerModalFields.requirements.textContent = offer.dataset.requirements;
             offerModalFields.experience.textContent = offer.dataset.experience;
             offerModalFields.skills.textContent = offer.dataset.skills;
+            applyMessage.textContent = '';
+            const postulacion = applicationsByOffer.get(selectedOfferId);
+            if (!hasSession) {
+                applyButton.disabled = false;
+                applyButton.textContent = 'Inicia sesión para postularte';
+            } else if (postulacion && postulacion.estado !== 'retirada') {
+                applyButton.disabled = true;
+                applyButton.textContent = 'Ya postulaste';
+            } else {
+                applyButton.disabled = false;
+                applyButton.textContent = 'Postularme';
+            }
             offerModal.hidden = false;
             document.body.classList.add('modal-open');
             offerModalClose.focus();
@@ -428,11 +480,74 @@
         document.querySelectorAll('.offer-details-button').forEach(button => {
             button.addEventListener('click', () => openOfferModal(button.closest('.offer-card')));
         });
+        applyButton.addEventListener('click', async () => {
+            if (!token) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!selectedOfferId || applyButton.disabled) return;
+
+            applyButton.disabled = true;
+            applyButton.textContent = 'Enviando...';
+            const resultado = await pedirApi(
+                `/api/ofertas/${selectedOfferId}/postulaciones`,
+                { metodo: 'POST', token }
+            );
+            if (!resultado.ok) {
+                applyButton.disabled = false;
+                applyButton.textContent = 'Postularme';
+                applyMessage.textContent =
+                    resultado.datos?.error || 'No se pudo enviar la postulación.';
+                if (resultado.estado === 409 &&
+                    resultado.datos?.error?.includes('Completa tu perfil')) {
+                    const completar = document.createElement('a');
+                    completar.href = '/frontend/website/perfil.html';
+                    completar.textContent = ' Completar mi perfil';
+                    applyMessage.append(completar);
+                }
+                return;
+            }
+            applicationsByOffer.set(selectedOfferId, resultado.datos);
+            applyButton.textContent = 'Ya postulaste';
+            applyMessage.textContent = 'Tu postulación fue enviada correctamente.';
+        });
         offerModalClose.addEventListener('click', closeOfferModal);
-        offerSaveButton.addEventListener('click', () => {
-            const isSaved = offerSaveButton.getAttribute('aria-pressed') === 'true';
-            offerSaveButton.setAttribute('aria-pressed', String(!isSaved));
-            offerSaveButton.textContent = isSaved ? '♡ Guardar oferta' : '♥ Oferta guardada';
+        offerSaveButton.addEventListener('click', async () => {
+            if (!token) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!selectedOfferId || offerSaveButton.disabled) return;
+
+            const isSaved = favoriteOfferIds.has(selectedOfferId);
+            offerSaveButton.disabled = true;
+            try {
+                const resultado = await pedirApi(
+                    `/api/ofertas/${selectedOfferId}/favorita`,
+                    { metodo: isSaved ? 'DELETE' : 'POST', token }
+                );
+                if (!resultado.ok) {
+                    favoriteMessage.textContent =
+                        resultado.datos?.error || 'No se pudo actualizar el favorito.';
+                    return;
+                }
+
+                if (isSaved) {
+                    favoriteOfferIds.delete(selectedOfferId);
+                } else {
+                    favoriteOfferIds.add(selectedOfferId);
+                }
+                const actualizado = favoriteOfferIds.has(selectedOfferId);
+                offerSaveButton.setAttribute('aria-pressed', String(actualizado));
+                offerSaveButton.textContent = actualizado
+                    ? '♥ Oferta guardada'
+                    : '♡ Guardar oferta';
+                favoriteMessage.textContent = actualizado
+                    ? 'Oferta guardada en favoritos.'
+                    : 'Oferta eliminada de favoritos.';
+            } finally {
+                offerSaveButton.disabled = false;
+            }
         });
         offerModal.addEventListener('click', event => {
             if (event.target === offerModal) closeOfferModal();

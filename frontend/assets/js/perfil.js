@@ -14,7 +14,7 @@
 import { Pagina } from './nucleo/Pagina.js';
 import { ClienteApi } from './nucleo/ClienteApi.js';
 import { Sesion } from './nucleo/Sesion.js';
-import { initHeader } from './components.js';
+import { actualizarFotoHeader, initHeader } from './components.js';
 
 export class PaginaPerfil extends Pagina {
 
@@ -22,7 +22,10 @@ export class PaginaPerfil extends Pagina {
     #form;
     #ciudad;
     #telefono;
+    #correo;
     #experiencia;
+    #profesion;
+    #disponibilidad;
     #genero;
     #edad;
     #habilidades;
@@ -33,6 +36,23 @@ export class PaginaPerfil extends Pagina {
     #contador;
     #btnGuardar;
     #btnCancelar;
+    #cvPdf;
+    #cvArchivo;
+    #btnSubirCv;
+    #btnVerCv;
+    #btnEliminarCv;
+    #fotoArchivo;
+    #btnSeleccionarFoto;
+    #btnSubirFoto;
+    #btnEliminarFoto;
+    #fotoBanner;
+    #fotoChip;
+    #fotoPerfilMensaje;
+    #fotoObjectUrl = null;
+    #documentoIdentidadArchivo;
+    #btnSubirDocumentoIdentidad;
+    #documentoIdentidadEstado;
+    #verificacionMensaje;
 
     // Estado de la página
     #listaHabilidades = [];
@@ -59,6 +79,10 @@ export class PaginaPerfil extends Pagina {
         this.#activarContador();
         this.#activarHabilidades();
         this.#activarGuardarYCancelar();
+        this.#activarCv();
+        this.#activarFotoPerfil();
+        this.#activarVerificacionIdentidad();
+        this.#activarPostulaciones();
         this.#activarMenuMovil();
         this.#cargarPerfil();
     }
@@ -73,7 +97,10 @@ export class PaginaPerfil extends Pagina {
 
         this.#ciudad = document.getElementById('ciudad');
         this.#telefono = document.getElementById('telefono-perfil');
+        this.#correo = document.getElementById('correo-perfil');
         this.#experiencia = document.getElementById('experiencia');
+        this.#profesion = document.getElementById('profesion');
+        this.#disponibilidad = document.getElementById('disponibilidad');
         this.#genero = document.getElementById('genero');
         this.#edad = document.getElementById('edad');
 
@@ -86,6 +113,26 @@ export class PaginaPerfil extends Pagina {
         this.#contador = document.getElementById('contador-experiencia');
         this.#btnGuardar = document.getElementById('btn-guardar-perfil');
         this.#btnCancelar = document.getElementById('btn-cancelar-perfil');
+        this.#cvPdf = document.getElementById('cv-pdf');
+        this.#cvArchivo = document.getElementById('cv-archivo');
+        this.#btnSubirCv = document.getElementById('btn-subir-cv');
+        this.#btnVerCv = document.getElementById('btn-ver-cv');
+        this.#btnEliminarCv = document.getElementById('btn-eliminar-cv');
+        this.#fotoArchivo = document.getElementById('foto-perfil-archivo');
+        this.#btnSeleccionarFoto = document.getElementById('btn-seleccionar-foto');
+        this.#btnSubirFoto = document.getElementById('btn-subir-foto');
+        this.#btnEliminarFoto = document.getElementById('btn-eliminar-foto');
+        this.#fotoBanner = document.getElementById('foto-perfil-banner');
+        this.#fotoChip = document.getElementById('foto-perfil-chip');
+        this.#fotoPerfilMensaje = document.getElementById('foto-perfil-mensaje');
+        this.#documentoIdentidadArchivo =
+            document.getElementById('documento-identidad');
+        this.#btnSubirDocumentoIdentidad =
+            document.getElementById('btn-subir-documento-identidad');
+        this.#documentoIdentidadEstado =
+            document.getElementById('documento-identidad-estado');
+        this.#verificacionMensaje =
+            document.getElementById('verificacion-mensaje');
     }
 
     // ======================================================
@@ -383,13 +430,27 @@ export class PaginaPerfil extends Pagina {
         document.querySelector('.profile-name').textContent =
             nombre;
 
+        const enlacePerfilPublico =
+            document.getElementById('btn-ver-perfil-publico');
+        const usuarioId = Number(perfil.id);
+        if (Number.isSafeInteger(usuarioId) && usuarioId > 0) {
+            const urlPerfilPublico =
+                `/frontend/website/perfilPublico.html?id=${encodeURIComponent(usuarioId)}&rol=${encodeURIComponent(rol)}`;
+            enlacePerfilPublico.href = urlPerfilPublico;
+            enlacePerfilPublico.hidden = false;
+            const enlaceCalificaciones =
+                document.getElementById('enlace-calificaciones');
+            enlaceCalificaciones.href =
+                `${urlPerfilPublico}#resenas`;
+        }
+
         document.getElementById('chip-nombre').textContent =
             nombre;
 
         document.getElementById('chip-rol').textContent =
             rol;
 
-        document.getElementById('chip-inicial').textContent =
+        document.getElementById('chip-inicial-text').textContent =
             nombre.trim().charAt(0).toUpperCase();
 
         // Resumen
@@ -406,15 +467,8 @@ export class PaginaPerfil extends Pagina {
             tarjetaCiudad.textContent = perfil.ciudad || 'Sin registrar';
         }
 
-        const badge = document.getElementById('badge-verif');
-
-        badge.textContent =
-            estado.replaceAll('_', ' ').toUpperCase();
-
-        badge.classList.toggle(
-            'verificado',
-            estado === 'verificado'
-        );
+        this.#actualizarEstadoVerificacion(estado);
+        this.#mostrarDocumentoIdentidad(perfil.documentoIdentidad);
 
         // Campos de Mis datos
         this.#establecerCiudad(perfil.ciudad);
@@ -425,6 +479,7 @@ export class PaginaPerfil extends Pagina {
         this.#telefono.value = perfil.telefono
             ? `+591 ${perfil.telefono}`
             : '';
+        this.#correo.value = perfil.correo || '';
 
         this.#listaHabilidades = String(perfil.habilidades || '')
             .split(',')
@@ -434,6 +489,8 @@ export class PaginaPerfil extends Pagina {
         this.#renderizarHabilidades();
 
         this.#experiencia.value = perfil.experiencia || '';
+        this.#profesion.value = perfil.profesion || '';
+        this.#disponibilidad.value = perfil.disponibilidad || '';
         this.#actualizarContador();
 
         // Mantener el comportamiento por roles
@@ -444,9 +501,35 @@ export class PaginaPerfil extends Pagina {
                 elemento.hidden = esEmpleador;
             });
 
+        document.querySelectorAll('.solo-empleador')
+            .forEach(elemento => {
+                elemento.hidden = !esEmpleador;
+            });
+
+        this.#mostrarCv(perfil.cv);
+
         // Funciones existentes del proyecto
         initHeader(estado, rol);
+        this.#cargarFotoPerfil(perfil.fotoPerfil);
         this.#actualizarProgreso(perfil);
+    }
+
+    #actualizarEstadoVerificacion(estado) {
+        const badge = document.getElementById('badge-verif');
+        badge.textContent = estado.replaceAll('_', ' ').toUpperCase();
+        badge.classList.toggle('verificado', estado === 'verificado');
+
+        const icono = document.getElementById('perfil-verificado-icono');
+        icono.hidden = estado !== 'verificado';
+    }
+
+    #mostrarDocumentoIdentidad(documento) {
+        this.#documentoIdentidadEstado.textContent = documento
+            ? `Documento cargado: ${documento.nombre}`
+            : 'Aún no has subido un documento.';
+        this.#btnSubirDocumentoIdentidad.textContent = documento
+            ? 'Reemplazar PDF'
+            : 'Subir PDF';
     }
 
     // ======================================================
@@ -477,6 +560,479 @@ export class PaginaPerfil extends Pagina {
         }
 
         this.#mostrarPerfil(resultado.datos);
+    }
+
+    #activarFotoPerfil() {
+        const seleccionar = () => this.#fotoArchivo?.click();
+        this.#btnSeleccionarFoto?.addEventListener('click', seleccionar);
+        this.#btnSubirFoto?.addEventListener('click', seleccionar);
+        this.#fotoArchivo?.addEventListener('change', () => {
+            const archivo = this.#fotoArchivo.files?.[0];
+            if (archivo) this.#subirFotoPerfil(archivo);
+        });
+        this.#btnEliminarFoto?.addEventListener(
+            'click',
+            () => this.#eliminarFotoPerfil()
+        );
+    }
+
+    #activarVerificacionIdentidad() {
+        document.getElementById('verificacion-form')?.addEventListener(
+            'submit',
+            event => this.#subirDocumentoIdentidad(event)
+        );
+    }
+
+    async #subirDocumentoIdentidad(event) {
+        event.preventDefault();
+        const archivo = this.#documentoIdentidadArchivo.files?.[0];
+        if (!archivo) {
+            this.#verificacionMensaje.textContent =
+                'Selecciona el documento PDF antes de continuar.';
+            return;
+        }
+        if (
+            archivo.type !== 'application/pdf' ||
+            !archivo.name.toLowerCase().endsWith('.pdf')
+        ) {
+            this.#verificacionMensaje.textContent =
+                'El documento debe estar en formato PDF.';
+            this.#documentoIdentidadArchivo.value = '';
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.#verificacionMensaje.textContent =
+                'El documento no puede superar 5 MB.';
+            this.#documentoIdentidadArchivo.value = '';
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('documento', archivo);
+        this.#btnSubirDocumentoIdentidad.disabled = true;
+        this.#verificacionMensaje.textContent = 'Subiendo documento...';
+
+        try {
+            const respuesta = await fetch('/api/perfil/verificacion', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#verificacionMensaje.textContent =
+                    datos.error || 'No se pudo subir el documento.';
+                return;
+            }
+
+            this.#perfilGuardado.estado_verificacion =
+                datos.estado_verificacion;
+            this.#perfilGuardado.documentoIdentidad =
+                datos.documentoIdentidad;
+            this.#actualizarEstadoVerificacion(datos.estado_verificacion);
+            this.#mostrarDocumentoIdentidad(datos.documentoIdentidad);
+            initHeader(datos.estado_verificacion, this.#perfilGuardado.rol);
+            this.#verificacionMensaje.textContent =
+                'Documento cargado. Tu perfil ahora aparece como verificado.';
+        } catch (error) {
+            console.error('Error al subir el documento de identidad:', error);
+            this.#verificacionMensaje.textContent =
+                'No se pudo subir el documento. Inténtalo nuevamente.';
+        } finally {
+            this.#btnSubirDocumentoIdentidad.disabled = false;
+            this.#documentoIdentidadArchivo.value = '';
+        }
+    }
+
+    #presentarFotoPerfil(url) {
+        if (this.#fotoObjectUrl) {
+            URL.revokeObjectURL(this.#fotoObjectUrl);
+            this.#fotoObjectUrl = null;
+        }
+
+        const icono = this.#btnSeleccionarFoto.querySelector('svg');
+        const inicial = document.getElementById('chip-inicial-text');
+        if (!url) {
+            this.#fotoBanner.hidden = true;
+            this.#fotoChip.hidden = true;
+            icono.hidden = false;
+            inicial.hidden = false;
+            this.#btnSubirFoto.textContent = 'Subir foto';
+            this.#btnEliminarFoto.hidden = true;
+            actualizarFotoHeader(null);
+            return;
+        }
+
+        this.#fotoObjectUrl = url;
+        this.#fotoBanner.src = url;
+        this.#fotoBanner.hidden = false;
+        this.#fotoChip.src = url;
+        this.#fotoChip.hidden = false;
+        icono.hidden = true;
+        inicial.hidden = true;
+        this.#btnSubirFoto.textContent = 'Cambiar foto';
+        this.#btnEliminarFoto.hidden = false;
+        actualizarFotoHeader(url);
+    }
+
+    async #cargarFotoPerfil(fotoPerfil) {
+        this.#fotoPerfilMensaje.textContent = '';
+        if (!fotoPerfil) {
+            this.#presentarFotoPerfil(null);
+            return true;
+        }
+
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            if (!respuesta.ok) {
+                throw new Error(`El servidor respondió ${respuesta.status}.`);
+            }
+
+            this.#presentarFotoPerfil(URL.createObjectURL(await respuesta.blob()));
+            return true;
+        } catch (error) {
+            console.error('Error al cargar foto de perfil:', error);
+            this.#presentarFotoPerfil(null);
+            this.#fotoPerfilMensaje.textContent =
+                'No se pudo cargar la foto de perfil.';
+            return false;
+        }
+    }
+
+    async #subirFotoPerfil(archivo) {
+        const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!tiposPermitidos.includes(archivo.type)) {
+            this.#fotoPerfilMensaje.textContent = 'Elige una imagen JPG, PNG o WebP.';
+            this.#fotoArchivo.value = '';
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.#fotoPerfilMensaje.textContent = 'La foto no puede superar 5 MB.';
+            this.#fotoArchivo.value = '';
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('foto', archivo);
+        this.#btnSubirFoto.disabled = true;
+        this.#btnSeleccionarFoto.disabled = true;
+        this.#fotoPerfilMensaje.textContent = 'Subiendo foto...';
+
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#fotoPerfilMensaje.textContent =
+                    datos.error || 'No se pudo guardar la foto.';
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.fotoPerfil = datos.fotoPerfil;
+            }
+            const cargada = await this.#cargarFotoPerfil(datos.fotoPerfil);
+            if (cargada) {
+                this.#fotoPerfilMensaje.textContent = 'Foto de perfil actualizada.';
+            }
+        } catch (error) {
+            console.error('Error al subir foto de perfil:', error);
+            this.#fotoPerfilMensaje.textContent = 'No se pudo guardar la foto.';
+        } finally {
+            this.#btnSubirFoto.disabled = false;
+            this.#btnSeleccionarFoto.disabled = false;
+            this.#fotoArchivo.value = '';
+        }
+    }
+
+    async #eliminarFotoPerfil() {
+        if (!window.confirm('¿Deseas eliminar tu foto de perfil?')) {
+            return;
+        }
+
+        this.#btnEliminarFoto.disabled = true;
+        this.#fotoPerfilMensaje.textContent = 'Eliminando foto...';
+        try {
+            const respuesta = await fetch('/api/perfil/foto', {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.#fotoPerfilMensaje.textContent =
+                    datos.error || 'No se pudo eliminar la foto.';
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.fotoPerfil = null;
+            }
+            this.#presentarFotoPerfil(null);
+            this.#fotoPerfilMensaje.textContent =
+                'Foto de perfil eliminada. Se muestra el icono predeterminado.';
+        } catch (error) {
+            console.error('Error al eliminar foto de perfil:', error);
+            this.#fotoPerfilMensaje.textContent = 'No se pudo eliminar la foto.';
+        } finally {
+            this.#btnEliminarFoto.disabled = false;
+        }
+    }
+
+    #activarPostulaciones() {
+        document.getElementById('enlace-postulaciones')?.addEventListener(
+            'click',
+            event => {
+                event.preventDefault();
+
+                if (this.#perfilGuardado?.rol !== 'trabajador') {
+                    return;
+                }
+
+                document.querySelector('.lp-banner').hidden = true;
+                document.querySelector('.lp-grid').hidden = true;
+                document.getElementById('vista-postulaciones').hidden = false;
+                document.querySelector('.lp-topbar h1').textContent =
+                    'Mis postulaciones';
+
+                document.querySelectorAll('.lp-menu a')
+                    .forEach(enlace => enlace.classList.remove('activo'));
+                event.currentTarget.classList.add('activo');
+
+                this.#cargarPostulaciones();
+            }
+        );
+    }
+
+    async #cargarPostulaciones() {
+        const mensaje = document.getElementById('postulaciones-mensaje');
+        const lista = document.getElementById('postulaciones-lista');
+        mensaje.textContent = 'Cargando postulaciones...';
+        lista.replaceChildren();
+
+        const resultado = await this.api.get('/api/postulaciones/mias');
+        if (resultado.estado === 401) {
+            window.location.href = '/frontend/auth/login.html';
+            return;
+        }
+        if (!resultado.ok || !Array.isArray(resultado.datos)) {
+            mensaje.textContent =
+                resultado.datos?.error || 'No se pudieron cargar tus postulaciones.';
+            return;
+        }
+        if (resultado.datos.length === 0) {
+            mensaje.textContent = 'Todavía no te postulaste a ninguna oferta.';
+            return;
+        }
+
+        mensaje.textContent = '';
+        const etiquetasEstado = {
+            recibida: 'Recibida',
+            en_revision: 'En revisión',
+            aceptada: 'Aceptada',
+            rechazada: 'Rechazada',
+            retirada: 'Retirada'
+        };
+
+        resultado.datos.forEach(postulacion => {
+            const tarjeta = document.createElement('article');
+            tarjeta.className = 'lp-postulacion-item';
+
+            const encabezado = document.createElement('div');
+            encabezado.className = 'lp-postulacion-encabezado';
+
+            const titulo = document.createElement('h3');
+            titulo.textContent = postulacion.oferta?.titulo || 'Oferta laboral';
+
+            const estado = document.createElement('span');
+            estado.className = `lp-postulacion-estado estado-${postulacion.estado}`;
+            estado.textContent = etiquetasEstado[postulacion.estado] || postulacion.estado;
+            encabezado.append(titulo, estado);
+
+            const empresa = document.createElement('p');
+            empresa.className = 'lp-postulacion-empresa';
+            empresa.textContent = postulacion.oferta?.empleador || 'Empleador';
+
+            const datos = document.createElement('p');
+            datos.className = 'lp-postulacion-datos';
+            datos.textContent = [
+                postulacion.oferta?.ubicacion,
+                postulacion.oferta?.modalidad,
+                postulacion.oferta?.pago
+            ].filter(Boolean).join(' · ');
+
+            const fecha = document.createElement('small');
+            const fechaPostulacion = new Date(
+                String(postulacion.creadaEn || '').replace(' ', 'T') + 'Z'
+            );
+            fecha.textContent = Number.isNaN(fechaPostulacion.getTime())
+                ? ''
+                : `Postulada el ${fechaPostulacion.toLocaleDateString('es-BO')}`;
+
+            tarjeta.append(encabezado, empresa, datos, fecha);
+            lista.appendChild(tarjeta);
+        });
+    }
+
+    // ======================================================
+    // CURRICULUM VITAE EN PDF
+    // ======================================================
+
+    #mostrarCv(cv) {
+        const tieneCv = Boolean(cv?.ruta);
+
+        if (this.#cvArchivo) {
+            this.#cvArchivo.textContent = tieneCv
+                ? cv.nombre
+                : 'No tienes un CV cargado.';
+        }
+
+        this.#btnVerCv?.toggleAttribute('hidden', !tieneCv);
+        this.#btnEliminarCv?.toggleAttribute('hidden', !tieneCv);
+        this.#cvPdf.value = '';
+    }
+
+    #activarCv() {
+        this.#btnSubirCv?.addEventListener('click', () => this.#subirCv());
+        this.#btnVerCv?.addEventListener('click', () => this.#verCv());
+        this.#btnEliminarCv?.addEventListener('click', () => this.#eliminarCv());
+    }
+
+    async #subirCv() {
+        const archivo = this.#cvPdf?.files?.[0];
+        if (!archivo) {
+            this.mostrarMensaje('Selecciona un archivo PDF.', 'error');
+            return;
+        }
+        if (archivo.type !== 'application/pdf' && !archivo.name.toLowerCase().endsWith('.pdf')) {
+            this.mostrarMensaje('Solo se permiten archivos PDF.', 'error');
+            return;
+        }
+        if (archivo.size > 5 * 1024 * 1024) {
+            this.mostrarMensaje('El CV no puede superar 5 MB.', 'error');
+            return;
+        }
+
+        const formulario = new FormData();
+        formulario.append('cv', archivo);
+
+        this.#btnSubirCv.disabled = true;
+        this.mostrarMensaje('Subiendo CV...');
+
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                },
+                body: formulario
+            });
+            const datos = await respuesta.json();
+
+            if (respuesta.status === 401) {
+                window.location.href = '/frontend/auth/login.html';
+                return;
+            }
+            if (!respuesta.ok) {
+                this.mostrarMensaje(datos.error || 'No se pudo subir el CV.', 'error');
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.cv = datos.cv;
+            }
+            this.#mostrarCv(datos.cv);
+            this.mostrarMensaje('CV subido correctamente.', 'exito');
+        } catch (error) {
+            console.error('Error al subir CV:', error);
+            this.mostrarMensaje('Ocurrió un problema al subir el CV.', 'error');
+        } finally {
+            this.#btnSubirCv.disabled = false;
+        }
+    }
+
+    async #verCv() {
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+
+            if (!respuesta.ok) {
+                const datos = await respuesta.json();
+                this.mostrarMensaje(datos.error || 'No se pudo abrir el CV.', 'error');
+                return;
+            }
+
+            const blob = await respuesta.blob();
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank', 'noopener');
+            window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        } catch (error) {
+            console.error('Error al abrir CV:', error);
+            this.mostrarMensaje('No se pudo abrir el CV.', 'error');
+        }
+    }
+
+    async #eliminarCv() {
+        if (!window.confirm('¿Deseas eliminar el CV cargado?')) {
+            return;
+        }
+
+        this.#btnEliminarCv.disabled = true;
+        try {
+            const respuesta = await fetch('/api/perfil/cv', {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${this.sesion.obtener()}`
+                }
+            });
+            const datos = await respuesta.json();
+
+            if (!respuesta.ok) {
+                this.mostrarMensaje(datos.error || 'No se pudo eliminar el CV.', 'error');
+                return;
+            }
+
+            if (this.#perfilGuardado) {
+                this.#perfilGuardado.cv = null;
+            }
+            this.#mostrarCv(null);
+            this.mostrarMensaje('CV eliminado correctamente.', 'exito');
+        } catch (error) {
+            console.error('Error al eliminar CV:', error);
+            this.mostrarMensaje('No se pudo eliminar el CV.', 'error');
+        } finally {
+            this.#btnEliminarCv.disabled = false;
+        }
     }
 
     // ======================================================
@@ -523,7 +1079,19 @@ export class PaginaPerfil extends Pagina {
 
             experiencia: esTrabajador
                 ? this.#experiencia.value
-                : (perfilGuardado.experiencia || '')
+                : (perfilGuardado.experiencia || ''),
+
+            ...(esTrabajador
+                ? { disponibilidad: this.#disponibilidad.value || null }
+                : {}),
+
+            ...(esTrabajador
+                ? { profesion: this.#profesion.value.trim() }
+                : {}),
+
+            ...(esTrabajador
+                ? { correo: this.#correo.value }
+                : {})
         };
 
         this.#guardando = true;

@@ -38,7 +38,7 @@
                     <span class="employer-kpi-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     </span>
-                    <span class="employer-kpi-copy"><strong>38</strong><span>Postulaciones</span></span>
+                    <span class="employer-kpi-copy"><strong id="kpi-applications">0</strong><span>Postulaciones</span></span>
                 </div>
                 <div>
                     <span class="employer-kpi-icon" aria-hidden="true">
@@ -99,7 +99,7 @@
                             </select>
                         </label>
                     </div>
-                    <div class="employer-post-grid" id="active-posts">
+                    <div class="employer-post-grid" id="active-posts" hidden>
                         <article class="employer-post-card" data-id="demo-ayudante-cocina" data-title="Ayudante de cocina" data-date="4" data-status="active" data-city="cochabamba" data-category="gastronomia">
                             <div class="employer-post-summary">
                                 <span class="employer-post-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></svg></span>
@@ -152,29 +152,8 @@
                             <h2 id="latest-applications-title">Últimas postulaciones</h2>
                             <a href="#recent-posts-title">Ver ofertas <span aria-hidden="true">→</span></a>
                         </header>
-                        <ul class="employer-applicant-list">
-                            <li>
-                                <span class="employer-applicant-avatar" aria-hidden="true">MC</span>
-                                <span class="employer-applicant-info"><strong>María Camila Rojas</strong><small>Postuló a: Ayudante de cocina</small></span>
-                                <time datetime="2026-11-10T10:24">Hoy, 10:24</time>
-                            </li>
-                            <li>
-                                <span class="employer-applicant-avatar" aria-hidden="true">JP</span>
-                                <span class="employer-applicant-info"><strong>Julián Pérez</strong><small>Postuló a: Vendedor/a de tienda</small></span>
-                                <time datetime="2026-11-10T09:47">Hoy, 09:47</time>
-                            </li>
-                            <li>
-                                <span class="employer-applicant-avatar" aria-hidden="true">AV</span>
-                                <span class="employer-applicant-info"><strong>Andrea Velandia</strong><small>Postuló a: Diseñador/a para redes sociales</small></span>
-                                <time datetime="2026-11-09T18:23">Ayer, 18:23</time>
-                            </li>
-                            <li>
-                                <span class="employer-applicant-avatar" aria-hidden="true">DS</span>
-                                <span class="employer-applicant-info"><strong>David Suárez</strong><small>Postuló a: Ayudante de cocina</small></span>
-                                <time datetime="2026-11-09T16:10">Ayer, 16:10</time>
-                            </li>
-                        </ul>
-                        <p class="employer-demo-note">Postulaciones de ejemplo para la demostración.</p>
+                        <ul class="employer-applicant-list" id="latest-applicants"></ul>
+                        <p class="employer-demo-note" id="latest-applicants-empty">Selecciona “Ver postulantes” en una oferta para gestionar sus solicitudes.</p>
                     </section>
                 </aside>
             </div>
@@ -235,156 +214,6 @@
             </div>
         </article>
     </template>
-    <script type="module">
-        import { initFooter, initHeader } from '../assets/js/components.js?v=5';
-        import { CATEGORIAS, obtenerOfertas, obtenerEstados, guardarEstado, normalizarTexto } from '../assets/js/ofertas.js';
-        await initHeader('', 'empleador');
-        initFooter();
-
-        const activePostsContainer = document.getElementById('active-posts');
-        const postTemplate = document.getElementById('employer-post-template');
-        const cityFilterSelect = document.getElementById('employer-city-filter');
-
-        // Ofertas publicadas desde publicarOferta.html (guardadas en localStorage).
-        obtenerOfertas().slice().reverse().forEach(oferta => {
-            const card = postTemplate.content.firstElementChild.cloneNode(true);
-            card.dataset.id = oferta.id;
-            card.dataset.title = oferta.title;
-            card.dataset.date = String(oferta.createdAt);
-            card.dataset.status = 'active';
-            card.dataset.city = oferta.city;
-            card.dataset.location = oferta.location;
-            card.dataset.category = oferta.category;
-            card.dataset.description = oferta.description;
-            card.querySelector('h3').textContent = oferta.title;
-            card.querySelector('.employer-post-details').textContent =
-                `${oferta.location} · ${oferta.type} · ${oferta.pay}`;
-            activePostsContainer.prepend(card);
-
-        });
-
-        // Restaurar el estado (activa / pausada) guardado de cada oferta.
-        const estadosGuardados = obtenerEstados();
-        activePostsContainer.querySelectorAll('.employer-post-card').forEach(card => {
-            aplicarEstado(card, estadosGuardados[card.dataset.id] === 'paused' ? 'paused' : 'active');
-        });
-
-        function aplicarEstado(card, estado) {
-            const pausada = estado === 'paused';
-            const status = card.querySelector('.post-status');
-            const button = card.querySelector('[data-action="pause"], [data-action="reactivate"]');
-            card.dataset.status = estado;
-            status.textContent = pausada ? 'Pausada' : 'Activa';
-            status.className = pausada ? 'post-status paused' : 'post-status active';
-            if (button) {
-                button.textContent = pausada ? 'Reactivar' : 'Pausar';
-                button.dataset.action = pausada ? 'reactivate' : 'pause';
-            }
-        }
-
-        const sortSelect = document.getElementById('employer-sort');
-        const activePosts = document.getElementById('active-posts');
-        const activeEmpty = document.getElementById('active-empty');
-        const posts = Array.from(activePosts.querySelectorAll('.employer-post-card'));
-        const searchInput = document.getElementById('employer-search');
-        const statusFilter = document.getElementById('employer-status-filter');
-        const cityFilter = document.getElementById('employer-city-filter');
-        const categoryFilter = document.getElementById('employer-category-filter');
-        const backToTop = document.querySelector('.back-to-top');
-        const historyToggle = document.getElementById('past-posts-toggle');
-        const historyContent = document.getElementById('past-posts-content');
-
-        const ciudades = new Map();
-        posts.forEach(post => {
-            const ciudad = normalizarTexto(post.dataset.city);
-            if (!ciudad || ciudades.has(ciudad)) return;
-            const etiqueta = post.dataset.location || ciudad
-                .split('-')
-                .map(palabra => palabra.charAt(0).toLocaleUpperCase('es') + palabra.slice(1))
-                .join(' ');
-            ciudades.set(ciudad, etiqueta);
-        });
-        cityFilterSelect.replaceChildren(new Option('Todas', 'all'));
-        Array.from(ciudades.entries())
-            .sort((primera, segunda) => primera[1].localeCompare(segunda[1], 'es'))
-            .forEach(([valor, etiqueta]) => cityFilterSelect.add(new Option(etiqueta, valor)));
-
-        historyToggle.addEventListener('click', () => {
-            const expanded = historyToggle.getAttribute('aria-expanded') === 'true';
-            const nextExpanded = !expanded;
-
-            historyToggle.setAttribute('aria-expanded', String(nextExpanded));
-            historyToggle.setAttribute(
-                'aria-label',
-                nextExpanded ? 'Ocultar publicaciones anteriores' : 'Mostrar publicaciones anteriores'
-            );
-            historyToggle.title = nextExpanded
-                ? 'Ocultar publicaciones anteriores'
-                : 'Mostrar publicaciones anteriores';
-            historyContent.hidden = !nextExpanded;
-        });
-
-        function actualizarOfertas() {
-            const busqueda = normalizarTexto(searchInput.value);
-            const ordenadas = [...posts].sort((first, second) => {
-                if (sortSelect.value === 'az') return first.dataset.title.localeCompare(second.dataset.title, 'es');
-                if (sortSelect.value === 'za') return second.dataset.title.localeCompare(first.dataset.title, 'es');
-                return Number(second.dataset.date) - Number(first.dataset.date);
-            });
-            let visibles = 0;
-
-            ordenadas.forEach(post => {
-                const textoPost = normalizarTexto([
-                    post.dataset.title,
-                    post.dataset.location,
-                    post.dataset.description,
-                    CATEGORIAS[post.dataset.category],
-                    post.querySelector('.employer-post-details, .employer-post-info p')?.textContent
-                ].filter(Boolean).join(' '));
-                const coincideBusqueda = !busqueda || textoPost.includes(busqueda);
-                const coincideEstado = statusFilter.value === 'all' || post.dataset.status === statusFilter.value;
-                const coincideCiudad = cityFilter.value === 'all' ||
-                    normalizarTexto(post.dataset.city) === cityFilter.value;
-                const coincideCategoria = categoryFilter.value === 'all' || post.dataset.category === categoryFilter.value;
-                const mostrar = coincideBusqueda && coincideEstado && coincideCiudad && coincideCategoria;
-
-                post.hidden = !mostrar;
-                if (mostrar) visibles += 1;
-                activePosts.appendChild(post);
-            });
-
-            activeEmpty.hidden = visibles > 0;
-            document.getElementById('kpi-active-offers').textContent =
-                String(posts.filter(post => post.dataset.status === 'active').length);
-        }
-
-        [sortSelect, statusFilter, cityFilter, categoryFilter].forEach(filter => {
-            filter.addEventListener('change', actualizarOfertas);
-        });
-        searchInput.addEventListener('input', actualizarOfertas);
-
-        document.querySelectorAll('[data-action]').forEach(button => {
-            button.addEventListener('click', () => {
-                const action = button.dataset.action;
-                const card = button.closest('.employer-post-card');
-                if (action === 'pause' || action === 'reactivate') {
-                    const estado = action === 'pause' ? 'paused' : 'active';
-                    aplicarEstado(card, estado);
-                    guardarEstado(card.dataset.id, estado);
-                    actualizarOfertas();
-                    return;
-                }
-                card.classList.add('is-selected');
-            });
-        });
-
-        function updateBackToTopVisibility() {
-            backToTop.classList.toggle('is-visible', window.scrollY > 320);
-        }
-        window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
-        backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-        updateBackToTopVisibility();
-        actualizarOfertas();
-    </script>
+    <script type="module" src="../assets/js/paginaEmpleador.js"></script>
 </body>
 </html>

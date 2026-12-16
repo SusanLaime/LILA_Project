@@ -1,0 +1,171 @@
+.applications-page {
+    min-height: 100vh;
+    background: var(--role-page-bg, #f5f2fa);
+}
+
+.applications-page .role-content {
+    display: grid;
+    gap: 20px;
+}
+
+.applications-heading {
+    display: grid;
+    gap: 10px;
+    padding: 28px;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.applications-heading h1 {
+    color: #272348;
+    font-size: clamp(24px, 4vw, 36px);
+}
+
+.applications-heading p,
+.application-item p,
+.application-item time {
+    color: #686579;
+}
+
+.applications-heading .home-primary-button {
+    justify-self: start;
+    text-decoration: none;
+}
+
+.applications-list {
+    display: grid;
+    gap: 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.application-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid #e3deeb;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.application-item h2 {
+    margin-bottom: 6px;
+    color: #272348;
+    font-size: 19px;
+}
+
+.application-item p {
+    margin-bottom: 8px;
+}
+
+.application-profile-link {
+    display: inline-flex;
+    margin: 0 0 8px;
+    color: #5b4b8a;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.application-profile-link:hover {
+    color: #392663;
+    text-decoration: underline;
+}
+
+.application-item time {
+    font-size: 13px;
+}
+
+.application-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.application-contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.application-contact-actions a {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    padding: 7px 12px;
+    border: 1px solid #5b4b8a;
+    border-radius: 9px;
+    background: #5b4b8a;
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.application-contact-actions span {
+    align-self: center;
+    color: #686579;
+    font-size: 13px;
+}
+
+.application-status {
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: #eee9f8;
+    color: #51427e;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.application-status.status-aceptada {
+    background: #e4f4e9;
+    color: #24633a;
+}
+
+.application-status.status-rechazada,
+.application-status.status-retirada {
+    background: #f2eeee;
+    color: #68616a;
+}
+
+.application-item-actions select,
+.application-withdraw-button {
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d6cee2;
+    border-radius: 9px;
+    background: #fff;
+    color: #272348;
+    font: inherit;
+}
+
+.application-withdraw-button {
+    border-color: #5b4b8a;
+    background: #5b4b8a;
+    color: #fff;
+    cursor: pointer;
+}
+
+.application-withdraw-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.applications-message,
+.applications-empty {
+    color: #51427e;
+}
+
+@media (max-width: 640px) {
+    .application-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .application-item-actions {
+        justify-content: flex-start;
+    }
+}

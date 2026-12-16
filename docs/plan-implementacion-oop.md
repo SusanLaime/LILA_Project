@@ -3,6 +3,8 @@
 > **Rama:** `feature/oop` · **Diagrama de referencia:** `docs/diagrama-clases-oop.drawio`
 >
 > **Documento compartido.** Antes de tocar un archivo, avisar al equipo para no editarlo al mismo tiempo.
+>
+> **Nota de vigencia:** este documento describe el estado de la rama OOP antes del incremento de ofertas y postulaciones. Estas funcionalidades ya cuentan con API, persistencia SQLite y pantallas; el contrato actualizado está en `docs/API.md` y el flujo en `docs/diagrama-flujo.md`.
 
 ---
 

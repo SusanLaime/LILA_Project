@@ -53,6 +53,10 @@ after(async () => {
 beforeEach(async () => {
   // Contexto nuevo = localStorage vacío en cada prueba.
   context = await browser.newContext();
+  await context.addInitScript(() => {
+    localStorage.setItem('lila_token', 'token-de-prueba');
+    localStorage.setItem('lila_rol_activo', 'empleador');
+  });
   page = await context.newPage();
   erroresConsola = [];
   page.on('pageerror', error => erroresConsola.push(error.message));
@@ -64,6 +68,155 @@ beforeEach(async () => {
   });
   page.on('response', response => {
     if (response.status() >= 400) erroresConsola.push(`${response.status()} ${response.url()}`);
+  });
+
+  const ahora = Date.now();
+  const ofertasMock = [
+    crearOfertaMock(1, {
+      titulo: 'Ayudante de cocina',
+      ubicacion: 'Cochabamba',
+      modalidad: 'Tiempo parcial',
+      tipoEmpleo: 'formal',
+      categoria: 'gastronomia',
+      pago: 'Bs. 120 por día',
+      descripcion: 'Apoya en la preparación de alimentos y mantén organizada el área de trabajo.'
+    }, new Date(ahora - 4 * 86400000).toISOString().replace('T', ' ').slice(0, 19)),
+    crearOfertaMock(2, {
+      titulo: 'Diseñador/a para redes sociales',
+      ubicacion: 'Remoto',
+      modalidad: 'Por proyecto',
+      tipoEmpleo: 'no-formal',
+      categoria: 'marketing',
+      pago: 'Bs. 800 por proyecto',
+      descripcion: 'Crea piezas visuales para un emprendimiento local y ayuda a fortalecer su presencia digital.'
+    }, new Date(ahora - 3 * 86400000).toISOString().replace('T', ' ').slice(0, 19)),
+    crearOfertaMock(3, {
+      titulo: 'Vendedor/a de tienda',
+      ubicacion: 'Quillacollo',
+      modalidad: 'Tiempo completo',
+      tipoEmpleo: 'formal',
+      categoria: 'ventas',
+      pago: 'Bs. 2.500 al mes',
+      descripcion: 'Atiende a clientes, organiza productos y registra las ventas del día.'
+    }, new Date(ahora - 86400000).toISOString().replace('T', ' ').slice(0, 19))
+  ];
+  const postulacionesMock = [];
+  const favoritasMock = new Set();
+
+  await context.route('**/api/**', async route => {
+    const request = route.request();
+    const ruta = new URL(request.url()).pathname;
+    const metodo = request.method();
+
+    if (ruta === '/api/perfil') {
+      return responderJson(route, 200, {
+        nombre: 'Usuario de prueba',
+        rol: 'empleador',
+        roles: ['trabajador', 'empleador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'Cochabamba',
+        genero: 'femenino',
+        edad: 25,
+        habilidades: 'Ventas',
+        experiencia: 'Dos años'
+      });
+    }
+    if (ruta === '/api/ofertas/mias' && metodo === 'GET') {
+      return responderJson(route, 200, ofertasMock);
+    }
+    if (ruta === '/api/ofertas/favoritas' && metodo === 'GET') {
+      return responderJson(route, 200, Array.from(favoritasMock));
+    }
+    if (ruta === '/api/ofertas' && metodo === 'GET') {
+      return responderJson(route, 200,
+        ofertasMock.filter(oferta => oferta.estado === 'active'));
+    }
+    if (ruta === '/api/ofertas' && metodo === 'POST') {
+      const datos = request.postDataJSON();
+      const oferta = crearOfertaMock(
+        Math.max(0, ...ofertasMock.map(item => item.id)) + 1,
+        datos,
+        new Date().toISOString().replace('T', ' ').slice(0, 19)
+      );
+      ofertasMock.unshift(oferta);
+      return responderJson(route, 201, oferta);
+    }
+    const cambiarOferta = /^\/api\/ofertas\/(\d+)\/estado$/.exec(ruta);
+    if (cambiarOferta && metodo === 'PATCH') {
+      const oferta = ofertasMock.find(item => item.id === Number(cambiarOferta[1]));
+      if (!oferta) return responderJson(route, 404, { error: 'Oferta no encontrada.' });
+      oferta.estado = request.postDataJSON().estado;
+      return responderJson(route, 200, oferta);
+    }
+    const favorita = /^\/api\/ofertas\/(\d+)\/favorita$/.exec(ruta);
+    if (favorita) {
+      const ofertaId = Number(favorita[1]);
+      if (metodo === 'POST') favoritasMock.add(ofertaId);
+      if (metodo === 'DELETE') favoritasMock.delete(ofertaId);
+      return responderJson(route, 200, {
+        ofertaId,
+        guardada: favoritasMock.has(ofertaId)
+      });
+    }
+    if (ruta === '/api/postulaciones/mias' && metodo === 'GET') {
+      return responderJson(route, 200, postulacionesMock.map(postulacion => ({
+        ...postulacion,
+        creadaEn: postulacion.creadaEn || new Date().toISOString(),
+        oferta: {
+          titulo: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.titulo,
+          ubicacion: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.ubicacion,
+          pago: ofertasMock.find(oferta => oferta.id === postulacion.ofertaId)?.pago,
+          empleador: 'Empleador de prueba'
+        }
+      })));
+    }
+    const postular = /^\/api\/ofertas\/(\d+)\/postulaciones$/.exec(ruta);
+    if (postular && metodo === 'POST') {
+      const ofertaId = Number(postular[1]);
+      const existente = postulacionesMock.find(item => item.ofertaId === ofertaId);
+      if (existente && existente.estado !== 'retirada') {
+        return responderJson(route, 409, { error: 'Ya te postulaste a esta oferta.' });
+      }
+      const postulacion = {
+        id: existente?.id || postulacionesMock.length + 1,
+        ofertaId,
+        trabajadorId: 100,
+        estado: 'recibida',
+        creadaEn: new Date().toISOString()
+      };
+      if (existente) Object.assign(existente, postulacion);
+      else postulacionesMock.push(postulacion);
+      return responderJson(route, 201, postulacion);
+    }
+    if (postular && metodo === 'GET') {
+      return responderJson(route, 200, postulacionesMock.map(item => ({
+        ...item,
+        trabajador: {
+          nombre: 'Trabajador de prueba',
+          telefono: '70000001',
+          correo: 'trabajador@example.com',
+          ciudad: 'Cochabamba',
+          habilidades: 'Ventas',
+          experiencia: 'Dos años'
+        },
+        creadaEn: new Date().toISOString()
+      })));
+    }
+    const postulacionId = /^\/api\/postulaciones\/(\d+)$/.exec(ruta);
+    if (postulacionId && metodo === 'DELETE') {
+      const postulacion = postulacionesMock.find(item => item.id === Number(postulacionId[1]));
+      if (!postulacion) return responderJson(route, 404, { error: 'Postulación no encontrada.' });
+      postulacion.estado = 'retirada';
+      return responderJson(route, 200, postulacion);
+    }
+    const actualizarPostulacion = /^\/api\/postulaciones\/(\d+)\/estado$/.exec(ruta);
+    if (actualizarPostulacion && metodo === 'PATCH') {
+      const postulacion = postulacionesMock.find(item => item.id === Number(actualizarPostulacion[1]));
+      if (!postulacion) return responderJson(route, 404, { error: 'Postulación no encontrada.' });
+      postulacion.estado = request.postDataJSON().estado;
+      return responderJson(route, 200, postulacion);
+    }
+    return responderJson(route, 404, { error: 'Ruta no simulada.' });
   });
 });
 
@@ -121,9 +274,33 @@ async function publicarOferta(datos = {}) {
   return oferta;
 }
 
-// ---------------------------------------------------------------------
+function responderJson(route, status, datos) {
+  return route.fulfill({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(datos)
+  });
+}
+
+function crearOfertaMock(id, datos, creadaEn) {
+  return {
+    id,
+    empleadorId: 99,
+    titulo: datos.titulo,
+    ubicacion: datos.ubicacion,
+    modalidad: datos.modalidad,
+    tipoEmpleo: datos.tipoEmpleo,
+    categoria: datos.categoria,
+    pago: datos.pago,
+    descripcion: datos.descripcion,
+    estado: 'active',
+    creadaEn,
+    empleador: 'Empleador de prueba',
+    cantidadPostulaciones: 0
+  };
+}
+
 // 1. Carga de la página
-// ---------------------------------------------------------------------
 
 describe('Carga de la página', () => {
   test('carga sin errores y muestra el contenido principal', async () => {
@@ -176,6 +353,455 @@ describe('Carga de la página', () => {
     assert.equal(await page.locator('#header-placeholder .nav-home-back').isVisible(), true);
     assert.equal(await page.locator('#header-placeholder .nav-home-back svg').isVisible(), true);
     assert.equal(await page.locator('#header-placeholder #btn-cambiar-rol').isVisible(), false);
+    assert.equal(await page.locator('#enlace-inicio').isVisible(), false);
+    const tamanosNombre = await page.locator('.lp-banner h2').evaluate(elemento => [
+      getComputedStyle(elemento).fontSize,
+      getComputedStyle(elemento.querySelector('.profile-name')).fontSize
+    ]);
+    assert.equal(tamanosNombre[1], tamanosNombre[0]);
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el enlace Inicio del menú lateral sigue visible para el perfil empleador', async () => {
+    await page.route('**/api/perfil*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        nombre: 'Empresa',
+        rol: 'empleador',
+        roles: ['empleador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'La Paz',
+        telefono: '70000000',
+        genero: '',
+        edad: null
+      })
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    await page.waitForSelector('#header-placeholder .nav-home-back svg');
+
+    assert.equal(await page.locator('#enlace-inicio').isVisible(), true);
+  });
+
+  test('trabajador y empleador pueden abrir su perfil público desde el panel', async () => {
+    let rolActivo = 'trabajador';
+    const crearPerfil = rol => ({
+      id: 55,
+      nombre: 'Perfil de prueba',
+      rol,
+      roles: [rol],
+      estado_verificacion: 'no_verificado',
+      ciudad: 'La Paz',
+      genero: 'otro',
+      edad: 30,
+      profesion: rol === 'trabajador' ? 'Electricista' : null,
+      habilidades: rol === 'trabajador' ? 'Instalaciones' : null,
+      experiencia: rol === 'trabajador' ? 'Experiencia técnica.' : null,
+      disponibilidad: null,
+      cv: null,
+      fotoPerfil: null
+    });
+
+    await page.route('**/api/perfil*', route => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (pathname === '/api/perfil') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearPerfil(rolActivo))
+        });
+      }
+      if (pathname === '/api/perfil/publico/55') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearPerfil(rolActivo))
+        });
+      }
+      return route.fallback();
+    });
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(crearPerfil(rolActivo))
+      })
+    );
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55/resenas',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          promedio: 0,
+          cantidad: 0,
+          resenas: [],
+          miResena: null,
+          esPropio: true,
+          puedeResenar: false
+        })
+      })
+    );
+
+    for (const rol of ['trabajador', 'empleador']) {
+      rolActivo = rol;
+      await page.goto(baseUrl + RUTA_PERFIL);
+      await page.evaluate(valor => {
+        localStorage.setItem('lila_rol_activo', valor);
+      }, rol);
+      await page.reload();
+      await page.waitForSelector('#btn-ver-perfil-publico:not([hidden])');
+      assert.equal(
+        await page.getAttribute('#btn-ver-perfil-publico', 'href'),
+        `/frontend/website/perfilPublico.html?id=55&rol=${rol}`
+      );
+      assert.equal(
+        await page.getAttribute('#enlace-calificaciones', 'href'),
+        `/frontend/website/perfilPublico.html?id=55&rol=${rol}#resenas`
+      );
+
+      await Promise.all([
+        page.waitForURL(new RegExp(`perfilPublico\\.html\\?id=55&rol=${rol}$`)),
+        page.click('#btn-ver-perfil-publico')
+      ]);
+      await page.waitForFunction(() =>
+        document.getElementById('public-profile') &&
+        !document.getElementById('public-profile').hidden
+      );
+      assert.equal(
+        await page.locator('#public-profile-name').textContent(),
+        'Perfil de prueba'
+      );
+      assert.equal(
+        await page.locator('#public-profile-profession').textContent(),
+        rol === 'trabajador' ? 'Electricista' : 'Perfil de empleador'
+      );
+    }
+
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el perfil público permite publicar y editar una reseña', async () => {
+    let miResena = null;
+    const crearRespuesta = () => {
+      const resenas = miResena ? [{
+        id: 1,
+        autorNombre: 'Persona verificada',
+        autorVerificado: true,
+        calificacion: miResena.calificacion,
+        comentario: miResena.comentario,
+        creadaEn: '2025-01-15T12:00:00.000Z'
+      }] : [];
+      return {
+        promedio: miResena?.calificacion || 0,
+        cantidad: resenas.length,
+        resenas,
+        miResena,
+        esPropio: false,
+        puedeResenar: true
+      };
+    };
+
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55',
+      route => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 55,
+          nombre: 'Perfil de prueba',
+          rol: 'trabajador',
+          estado_verificacion: 'verificado',
+          profesion: 'Electricista',
+          ciudad: 'La Paz',
+          edad: 30,
+          habilidades: 'Instalaciones',
+          sobreMi: 'Experiencia técnica.',
+          fotoPerfil: null,
+          cv: null
+        })
+      })
+    );
+    await page.route(
+      url => new URL(url).pathname === '/api/perfil/publico/55/resenas',
+      async route => {
+        if (route.request().method() === 'PUT') {
+          miResena = route.request().postDataJSON();
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(crearRespuesta())
+        });
+      }
+    );
+
+    await page.goto(
+      `${baseUrl}/frontend/website/perfilPublico.html?id=55`
+    );
+    await page.waitForSelector('#public-profile-review-form:not([hidden])');
+    assert.equal(
+      await page.locator('#public-profile-rating-count').textContent(),
+      '0 reseñas'
+    );
+
+    await page.selectOption('#public-profile-review-rating', '5');
+    await page.fill(
+      '#public-profile-review-comment',
+      'Realizamos una instalación y la experiencia fue excelente.'
+    );
+    await page.click('#public-profile-review-submit');
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile-rating-count').textContent ===
+        '1 reseña'
+    );
+    assert.equal(
+      await page.locator('#public-profile-review-form-title').textContent(),
+      'Edita tu reseña'
+    );
+
+    await page.selectOption('#public-profile-review-rating', '4');
+    await page.fill(
+      '#public-profile-review-comment',
+      'Actualizo: buen trabajo y comunicación clara.'
+    );
+    await page.click('#public-profile-review-submit');
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile-rating-average').textContent ===
+        '4.0 / 5'
+    );
+    assert.equal(
+      await page.locator('.public-profile-review-comment').textContent(),
+      'Actualizo: buen trabajo y comunicación clara.'
+    );
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el menú Postulaciones del trabajador muestra sus ofertas y estado', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+    await page.route('**/api/perfil*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        nombre: 'Ana',
+        rol: 'trabajador',
+        roles: ['trabajador'],
+        estado_verificacion: 'no_verificado',
+        ciudad: 'Cochabamba',
+        telefono: '70000000',
+        genero: 'femenino',
+        edad: 25,
+        habilidades: 'Ventas',
+        experiencia: 'Dos años'
+      })
+    }));
+    await page.route('**/api/postulaciones/mias', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        id: 8,
+        ofertaId: 3,
+        trabajadorId: 2,
+        estado: 'en_revision',
+        creadaEn: '2026-12-10 12:00:00',
+        oferta: {
+          titulo: 'Asistente de ventas',
+          ubicacion: 'Cochabamba',
+          modalidad: 'Tiempo completo',
+          pago: 'Bs. 2500 al mes',
+          empleador: 'Empresa LILA'
+        }
+      }])
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    await page.waitForSelector('#enlace-postulaciones:not([hidden])');
+    await page.click('#enlace-postulaciones');
+    await page.waitForSelector('.lp-postulacion-item');
+
+    assert.equal(await page.locator('.lp-postulacion-item h3').textContent(), 'Asistente de ventas');
+    assert.equal(await page.locator('.lp-postulacion-estado').textContent(), 'En revisión');
+    assert.equal(await page.locator('.lp-postulacion-empresa').textContent(), 'Empresa LILA');
+  });
+
+  test('el perfil trabajador permite guardar una disponibilidad del desplegable', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+
+    let datosGuardados;
+    const perfil = {
+      nombre: 'Ana',
+      rol: 'trabajador',
+      roles: ['trabajador'],
+      estado_verificacion: 'no_verificado',
+      ciudad: 'Cochabamba',
+      telefono: '70000000',
+      genero: 'femenino',
+      edad: 25,
+      habilidades: 'Ventas',
+      experiencia: 'Dos años',
+      disponibilidad: 'Tiempo completo'
+    };
+
+    await page.route('**/api/perfil*', async route => {
+      if (route.request().method() === 'PUT') {
+        datosGuardados = route.request().postDataJSON();
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...perfil, ...datosGuardados })
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(perfil)
+      });
+    });
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    const edadY = await page.locator('#edad').evaluate(elemento =>
+      elemento.closest('.perfil-campo').getBoundingClientRect().top
+    );
+    const disponibilidadY = await page.locator('#disponibilidad').evaluate(elemento =>
+      elemento.closest('.perfil-campo').getBoundingClientRect().top
+    );
+    assert.equal(Math.round(disponibilidadY), Math.round(edadY));
+    await page.fill('#profesion', 'Asesora de ventas');
+    await page.selectOption('#disponibilidad', 'Por proyecto');
+    assert.equal(await page.isEnabled('#disponibilidad'), true);
+    await page.click('#btn-guardar-perfil');
+    await page.waitForFunction(() => {
+      const estado = document.getElementById('perfil-mensaje');
+      return estado?.textContent.includes('Perfil guardado correctamente.');
+    });
+
+    assert.equal(datosGuardados.disponibilidad, 'Por proyecto');
+    assert.equal(datosGuardados.profesion, 'Asesora de ventas');
+  });
+
+  test('el perfil permite subir y eliminar una foto personalizada', async () => {
+    await page.addInitScript(() => {
+      localStorage.setItem('lila_rol_activo', 'trabajador');
+    });
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+      'base64'
+    );
+    await page.route('**/api/perfil/foto', async route => {
+      if (route.request().method() === 'POST') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            fotoPerfil: {
+              nombre: 'perfil.png',
+              tipo: 'image/png',
+              tamano: png.length,
+              actualizado_en: new Date().toISOString()
+            }
+          })
+        });
+      }
+      if (route.request().method() === 'DELETE') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ mensaje: 'Foto eliminada.' })
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: png
+      });
+    });
+    await page.route('**/api/perfil*', route => {
+      if (new URL(route.request().url()).pathname !== '/api/perfil') {
+        return route.fallback();
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          nombre: 'Ana',
+          rol: 'trabajador',
+          roles: ['trabajador'],
+          estado_verificacion: 'no_verificado',
+          ciudad: 'Cochabamba',
+          telefono: '70000000',
+          genero: 'femenino',
+          edad: 25,
+          habilidades: 'Ventas',
+          experiencia: 'Dos años',
+          fotoPerfil: null
+        })
+      });
+    });
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    assert.equal(await page.locator('#btn-seleccionar-foto svg').isVisible(), true);
+    await page.locator('#foto-perfil-archivo').setInputFiles({
+      name: 'perfil.png',
+      mimeType: 'image/png',
+      buffer: png
+    });
+    await page.waitForFunction(() =>
+      !document.getElementById('foto-perfil-banner').hidden
+    );
+    assert.equal(await page.locator('.navbar-cambio .nav-avatar img').isVisible(), true);
+
+    page.once('dialog', dialog => dialog.accept());
+    await page.click('#btn-eliminar-foto');
+    await page.waitForFunction(() =>
+      document.getElementById('foto-perfil-banner').hidden
+    );
+    assert.equal(await page.locator('#btn-seleccionar-foto svg').isVisible(), true);
+    assert.equal(await page.locator('.navbar-cambio .nav-avatar svg').isVisible(), true);
+  });
+
+  test('el perfil indica los requisitos y muestra la insignia al subir el PDF', async () => {
+    await page.route('**/api/perfil/verificacion', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        estado_verificacion: 'verificado',
+        documentoIdentidad: {
+          nombre: 'identidad.pdf',
+          tipo: 'application/pdf',
+          tamano: 24,
+          actualizado_en: new Date().toISOString()
+        }
+      })
+    }));
+
+    await page.goto(baseUrl + RUTA_PERFIL);
+    const instrucciones = await page.locator(
+      '.lp-verificacion-instrucciones'
+    ).textContent();
+    assert.match(instrucciones, /frente y reverso/i);
+    assert.match(instrucciones, /sosteniendo el carnet/i);
+
+    await page.locator('#documento-identidad').setInputFiles({
+      name: 'identidad.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\nDocumento')
+    });
+    await page.click('#btn-subir-documento-identidad');
+    await page.waitForFunction(() =>
+      document.getElementById('badge-verif')?.classList.contains('verificado')
+    );
+
+    assert.equal(await page.locator('#perfil-verificado-icono').isVisible(), true);
+    assert.match(
+      await page.locator('#documento-identidad-estado').textContent(),
+      /identidad\.pdf/
+    );
     assert.deepEqual(erroresConsola, []);
   });
 
@@ -310,9 +936,9 @@ describe('Carga de la página', () => {
   test('las ofertas aparecen por defecto ordenadas de la más reciente a la más antigua', async () => {
     await abrirPanel();
     assert.deepEqual(await titulosVisibles(), [
-      'Ayudante de cocina',
+      'Vendedor/a de tienda',
       'Diseñador/a para redes sociales',
-      'Vendedor/a de tienda'
+      'Ayudante de cocina'
     ]);
   });
 });
@@ -433,6 +1059,28 @@ describe('Publicar oferta', () => {
     assert.equal(await page.textContent('#modal-offer-area'), 'Diseño y marketing');
   });
 
+  test('el favorito de una oferta permanece guardado después de recargar la página', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card .offer-details-button');
+    await page.locator('.offer-card .offer-details-button').first().click();
+    await page.click('#offer-save-button');
+
+    assert.equal(
+      await page.getAttribute('#offer-save-button', 'aria-pressed'),
+      'true'
+    );
+
+    await page.reload();
+    await page.waitForSelector('.offer-card .offer-details-button');
+    await page.locator('.offer-card .offer-details-button').first().click();
+
+    assert.equal(
+      await page.getAttribute('#offer-save-button', 'aria-pressed'),
+      'true'
+    );
+    assert.equal(await page.textContent('#offer-save-button'), '♥ Oferta guardada');
+  });
+
   test('la búsqueda de publicaciones del empleador también consulta ubicación y descripción', async () => {
     const oferta = await publicarOferta({
       title: 'Identidad visual',
@@ -488,7 +1136,7 @@ describe('Filtros y búsqueda', () => {
     assert.deepEqual(await titulosVisibles(), ['Vendedor/a de tienda']);
 
     await page.selectOption('#employer-status-filter', 'active');
-    assert.deepEqual(await titulosVisibles(), ['Ayudante de cocina', 'Diseñador/a para redes sociales']);
+    assert.deepEqual(await titulosVisibles(), ['Diseñador/a para redes sociales', 'Ayudante de cocina']);
 
     await page.selectOption('#employer-status-filter', 'all');
     assert.equal((await titulosVisibles()).length, 3);
@@ -557,7 +1205,7 @@ describe('Filtros y búsqueda', () => {
     ]);
     await page.selectOption('#employer-sort', 'latest');
     assert.deepEqual(await titulosVisibles(), [
-      'Ayudante de cocina', 'Diseñador/a para redes sociales', 'Vendedor/a de tienda'
+      'Vendedor/a de tienda', 'Diseñador/a para redes sociales', 'Ayudante de cocina'
     ]);
   });
 
@@ -667,11 +1315,14 @@ describe('Otros elementos interactivos', () => {
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
   });
 
-  test('"Ver postulantes" marca la tarjeta como seleccionada', async () => {
+  test('"Ver postulantes" abre la lista asociada a la oferta', async () => {
     await abrirPanel();
     const card = tarjeta('Ayudante de cocina');
-    await card.locator('[data-action="applicants"]').click();
-    assert.match(await card.getAttribute('class'), /is-selected/);
+    await Promise.all([
+      page.waitForURL(/postulantesOferta\.html\?ofertaId=1$/),
+      card.locator('[data-action="applicants"]').click()
+    ]);
+    assert.match(await page.textContent('#offer-title'), /Ayudante de cocina/);
   });
 
   test('el botón "Volver arriba" no se muestra en escritorio', async () => {
@@ -699,6 +1350,166 @@ describe('Otros elementos interactivos', () => {
     const respuesta = await page.request.get(baseUrl + href);
     assert.equal(respuesta.status(), 200);
     assert.equal(await page.getAttribute('.employer-side-heading a', 'href'), '#recent-posts-title');
+  });
+});
+
+describe('Gestión de postulaciones', () => {
+  test('el trabajador postula, consulta sus postulaciones y puede retirar una', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card h3');
+    await page.locator('.offer-card', { hasText: 'Ayudante de cocina' })
+      .locator('.offer-details-button').click();
+    await page.click('#apply-button');
+    await page.waitForFunction(() =>
+      document.getElementById('apply-button')?.textContent === 'Ya postulaste');
+
+    await page.goto(baseUrl + '/frontend/website/misPostulaciones.html');
+    await page.waitForSelector('.application-item');
+    assert.equal(
+      (await page.locator('.application-item h2').textContent()).trim(),
+      'Ayudante de cocina'
+    );
+    assert.equal(
+      (await page.locator('.application-status').textContent()).trim(),
+      'Recibida'
+    );
+
+    await page.click('.application-withdraw-button');
+    assert.equal(
+      (await page.locator('.application-status').textContent()).trim(),
+      'Retirada'
+    );
+    assert.equal(await page.locator('.application-withdraw-button').count(), 0);
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el empleador puede revisar y actualizar una postulación de su oferta', async () => {
+    await page.goto(baseUrl + RUTA_TRABAJADOR);
+    await page.waitForSelector('.offer-card h3');
+    await page.locator('.offer-card', { hasText: 'Ayudante de cocina' })
+      .locator('.offer-details-button').click();
+    await page.click('#apply-button');
+    await page.waitForFunction(() =>
+      document.getElementById('apply-button')?.textContent === 'Ya postulaste');
+
+    await abrirPanel();
+    await Promise.all([
+      page.waitForURL(/postulantesOferta\.html\?ofertaId=1$/),
+      tarjeta('Ayudante de cocina').locator('[data-action="applicants"]').click()
+    ]);
+    await page.waitForSelector('.application-item');
+    assert.equal(
+      (await page.locator('.application-item h2').textContent()).trim(),
+      'Trabajador de prueba'
+    );
+    assert.equal(
+      await page.getAttribute('.application-contact-actions a[href^="tel:"]', 'href'),
+      'tel:+59170000001'
+    );
+    assert.equal(
+      await page.getAttribute('.application-contact-actions a[href^="mailto:"]', 'href'),
+      'mailto:trabajador@example.com'
+    );
+
+    await page.selectOption('.application-item select', 'en_revision');
+    await page.click('.application-item button');
+    assert.match(await page.textContent('#applicants-message'), /Estado actualizado/);
+    assert.deepEqual(erroresConsola, []);
+  });
+
+  test('el empleador abre el perfil profesional y descarga su CV desde postulantes', async () => {
+    await page.route('**/api/ofertas/1/postulaciones', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([{
+        id: 12,
+        ofertaId: 1,
+        trabajadorId: 100,
+        estado: 'recibida',
+        creadaEn: new Date().toISOString(),
+        trabajador: {
+          nombre: 'Ana Trabajadora',
+          telefono: '70000001',
+          correo: 'ana@example.com',
+          ciudad: 'La Paz',
+          habilidades: 'Ventas, Atención al cliente',
+          experiencia: 'Experiencia en atención al cliente.'
+        }
+      }])
+    }));
+    await page.route('**/api/perfil/publico/100', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 100,
+        nombre: 'Ana Trabajadora',
+        estado_verificacion: 'verificado',
+        profesion: 'Asesora de ventas',
+        ciudad: 'La Paz',
+        edad: 25,
+        habilidades: 'Ventas, Atención al cliente',
+        sobreMi: 'Experiencia en atención al cliente.',
+        fotoPerfil: { tipo: 'image/png' },
+        cv: { nombre: 'ana-cv.pdf' }
+      })
+    }));
+    await page.route('**/api/perfil/publico/100/foto', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+          'base64'
+        )
+      }));
+    await page.route('**/api/perfil/publico/100/cv', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/pdf',
+        body: Buffer.from('%PDF-1.4\nCV de prueba')
+      }));
+    await page.route('**/api/perfil/publico/100/resenas', route =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          promedio: 0,
+          cantidad: 0,
+          resenas: [],
+          miResena: null,
+          esPropio: false,
+          puedeResenar: false
+        })
+      }));
+
+    await page.goto(
+      `${baseUrl}/frontend/website/postulantesOferta.html?ofertaId=1`
+    );
+    await page.waitForSelector('.application-profile-link');
+    await Promise.all([
+      page.waitForURL(/perfilPublico\.html\?id=100$/),
+      page.click('.application-profile-link')
+    ]);
+    await page.waitForFunction(() =>
+      document.getElementById('public-profile') &&
+      !document.getElementById('public-profile').hidden
+    );
+
+    assert.equal(
+      await page.locator('#public-profile-name').textContent(),
+      'Ana Trabajadora'
+    );
+    assert.equal(await page.locator('#public-profile-verified').isVisible(), true);
+    assert.equal(await page.locator('#public-profile-photo').isVisible(), true);
+    assert.match(
+      await page.locator('#public-profile-about').textContent(),
+      /atención al cliente/i
+    );
+
+    const descarga = page.waitForEvent('download');
+    await page.click('#public-profile-cv');
+    assert.equal((await descarga).suggestedFilename(), 'ana-cv.pdf');
+    assert.deepEqual(erroresConsola, []);
   });
 });
 

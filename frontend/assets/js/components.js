@@ -88,6 +88,28 @@ function configurarEnlacesVolver(selector, fallback) {
     }
 }
 
+export function actualizarFotoHeader(url) {
+    const avatar = document.querySelector('.navbar-cambio .nav-avatar');
+    if (!avatar) return;
+
+    let imagen = avatar.querySelector('img');
+    if (url) {
+        if (!imagen) {
+            imagen = document.createElement('img');
+            imagen.alt = 'Foto de perfil';
+            avatar.appendChild(imagen);
+        }
+        imagen.src = url;
+        const icono = avatar.querySelector('svg');
+        if (icono) icono.hidden = true;
+        return;
+    }
+
+    imagen?.remove();
+    const icono = avatar.querySelector('svg');
+    if (icono) icono.hidden = false;
+}
+
 /**
  * Muestra un pop-up cuando el usuario intenta cambiar a un rol que aún no creó.
  */
@@ -163,6 +185,23 @@ async function configurarHeaderCambio(token, rolSugerido) {
     }
 
     const datosPerfil = resultado.datos;
+    if (datosPerfil.fotoPerfil) {
+        try {
+            const respuestaFoto = await fetch('/api/perfil/foto', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!respuestaFoto.ok) {
+                console.error('No se pudo cargar la foto del perfil:', respuestaFoto.status);
+            } else {
+                actualizarFotoHeader(URL.createObjectURL(await respuestaFoto.blob()));
+            }
+        } catch (error) {
+            console.error('No se pudo cargar la foto del perfil:', error);
+        }
+    } else {
+        actualizarFotoHeader(null);
+    }
+
     const roles = Array.isArray(datosPerfil.roles)
         ? datosPerfil.roles
         : [datosPerfil.rol].filter(rol => rol === 'trabajador' || rol === 'empleador');

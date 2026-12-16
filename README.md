@@ -21,7 +21,8 @@ Plataforma web que conecta a personas que buscan trabajo con empleadores en Boli
 - Reúne en un solo lugar trabajos formales, informales, temporales, por proyecto o por servicio, que hoy están dispersos en grupos y canales informales.
 - Una misma cuenta puede ser **trabajador**, **empleador** o ambos.
 - Contraseñas cifradas, sesión segura y perfil propio para cada rol.
-- Este incremento cubre: **registro → inicio de sesión → ver y editar el perfil**.
+- El sistema cubre: **registro → inicio de sesión → perfil → ofertas → postulaciones**.
+- Los trabajadores con perfil completo pueden postularse y retirar sus postulaciones; los empleadores administran las ofertas propias y revisan sus postulantes.
 
 ## Tecnologías
 
@@ -119,7 +120,7 @@ El sistema está modelado con **programación orientada a objetos**, siguiendo c
 - **Composición:** un usuario está formado por uno o dos perfiles. Un perfil no existe sin su usuario.
 - **Abstracción:** las partes del sistema se comunican mediante contratos (interfaces), no mediante detalles técnicos. Así, cada pieza puede cambiar o probarse por separado.
 
-El diagrama de clases está en la documentación del proyecto. Las clases marcadas como «futuro» corresponden al siguiente incremento: la publicación de ofertas.
+El diagrama de clases se preparó antes del incremento de ofertas y postulaciones; las marcas «futuro» pueden no reflejar el código actual. El contrato vigente está en [docs/API.md](docs/API.md) y el flujo en [docs/diagrama-flujo.md](docs/diagrama-flujo.md).
 
 ## Patrones de diseño
 
