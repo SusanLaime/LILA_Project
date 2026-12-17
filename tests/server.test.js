@@ -2,7 +2,11 @@
 // Prueba server.js: la dirección principal y los enlaces antiguos redirigen a las páginas correctas, y se entregan las páginas del sitio y sus archivos.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import app from '../backend/server.js';
+
+process.env.DB_PATH = ':memory:';
+delete process.env.DB_SERVER;
+
+const { default: app } = await import('../backend/server.js');
 
 let server;
 let baseUrl;

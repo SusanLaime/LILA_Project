@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 process.env.DB_PATH = ':memory:';
 process.env.JWT_SECRET = 'solo-para-pruebas-de-integracion';
+delete process.env.DB_SERVER;
 
 const [
   { default: app },

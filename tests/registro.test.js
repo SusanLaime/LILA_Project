@@ -72,6 +72,7 @@ before(async () => {
   // Debe configurarse ANTES de importar el registro.
 
   process.env.DB_PATH = ':memory:';
+  delete process.env.DB_SERVER;
 
   // Importar la aplicación real (server.js monta RegistroController).
   const { default: app } = await import('../backend/server.js');
